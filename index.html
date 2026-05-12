@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Продажи · согласование бизнес-процесса</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --panel: #ffffff;
+    --ink: #1a1d29;
+    --ink-2: #4b5063;
+    --ink-3: #8a90a4;
+    --line: #e6e8f0;
+    --accent: #4f46e5;
+    --accent-2: #ede9fe;
+    --ok: #16a34a;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: 32px; font-weight: 700; }
+  h2 { font-size: 22px; font-weight: 600; margin-bottom: 12px; }
+  h3 { font-size: 16px; font-weight: 600; }
+  p { margin: 0 0 10px; color: var(--ink-2); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 40px 0; border-bottom: 1px solid var(--line); }
+  section:last-of-type { border-bottom: none; }
+
+  /* Header */
+  header.top {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.92);
+    backdrop-filter: saturate(140%) blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 0;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 15px; letter-spacing: -0.01em;
+  }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: linear-gradient(135deg, #4f46e5, #06b6d4);
+    display: grid; place-items: center; color: white; font-weight: 700;
+  }
+  .top-right {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .sync-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--ink-3);
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--line);
+  }
+  .sync-status .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ink-3); }
+  .sync-status.online .dot { background: var(--ok); }
+  .sync-status.online { color: #166534; background: #dcfce7; }
+  .sync-status.offline .dot { background: var(--warn); }
+  .sync-status.offline { color: #92400e; background: #fef3c7; }
+  .sync-status.error .dot { background: var(--bad); }
+  .sync-status.error { color: #991b1b; background: #fee2e2; }
+  .sync-status .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .user-pick { display: flex; align-items: center; gap: 8px; }
+  .user-pick label { font-size: 13px; color: var(--ink-3); }
+  .user-pick select {
+    appearance: none; -webkit-appearance: none;
+    padding: 8px 32px 8px 12px;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: white;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5063' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+
+  /* Admin chip */
+  .admin-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; padding: 4px 10px;
+    border-radius: 999px;
+    background: #fce7f3; color: #be185d;
+  }
+
+  /* User badges (also used inline) */
+  .usr-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+  }
+  .usr-badge::before {
+    content: ""; width: 8px; height: 8px; border-radius: 999px; background: currentColor;
+  }
+  .usr-stas    { color: #2563eb; background: #dbeafe; }
+  .usr-philipp { color: #16a34a; background: #dcfce7; }
+  .usr-dmitry  { color: #7c3aed; background: #ede9fe; }
+  .usr-elena   { color: #ea580c; background: #ffedd5; }
+  .usr-alisa   { color: #be185d; background: #fce7f3; }
+
+  /* Hero */
+  .hero { padding: 56px 0 24px; }
+  .hero p.lead { font-size: 17px; max-width: 760px; }
+  .meta-grid {
+    margin-top: 28px;
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+  .meta {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .meta .k {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--ink-3); font-weight: 600; margin-bottom: 6px;
+  }
+  .meta .v { font-size: 15px; color: var(--ink); }
+
+  /* Instructions */
+  .steps-howto {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+  .howto-card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .howto-num {
+    width: 28px; height: 28px; border-radius: 999px;
+    background: var(--accent-2); color: var(--accent);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 14px;
+  }
+
+  /* Diagram */
+  .diagram-frame {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px;
+    overflow-x: auto;
+  }
+  .diagram-hint { font-size: 13px; color: var(--ink-3); margin-bottom: 10px; }
+  svg.flow { width: 100%; height: auto; min-width: 980px; }
+
+  .node-task rect { fill: #ffffff; stroke: #c7cbd9; stroke-width: 1.5; }
+  .node-task:hover rect { stroke: var(--accent); filter: drop-shadow(0 4px 8px rgba(79,70,229,.18)); cursor: pointer; }
+  .node-task text { font-family: inherit; font-size: 12px; fill: var(--ink); }
+  .node-task .num { font-weight: 700; fill: var(--accent); }
+  .node-task .sys { fill: var(--ink-3); font-size: 10.5px; }
+  .node-task .badge-comments { fill: var(--bad); }
+  .node-task .badge-text { fill: white; font-weight: 700; font-size: 10px; }
+
+  .node-gw polygon { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.5; }
+  .node-gw text { font-family: inherit; font-size: 10.5px; fill: var(--ink); }
+
+  .node-event circle { fill: #ecfdf5; stroke: #16a34a; stroke-width: 2; }
+  .node-event.end circle { fill: #fef2f2; stroke: #ef4444; }
+  .node-event text { font-family: inherit; font-size: 11px; fill: var(--ink-2); }
+
+  .edge { fill: none; stroke: #9aa0b4; stroke-width: 1.4; marker-end: url(#arrow); }
+  .edge.label { font-size: 10.5px; fill: var(--ink-3); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-top: 14px; }
+  .legend .item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #c7cbd9; }
+  .legend .swatch.task { background: white; }
+  .legend .swatch.gw { background: #fff7ed; border-color: #f59e0b; transform: rotate(45deg); border-radius: 0; }
+  .legend .swatch.start { background: #ecfdf5; border-color: #16a34a; border-radius: 999px; }
+  .legend .swatch.end { background: #fef2f2; border-color: #ef4444; border-radius: 999px; }
+
+  /* Step cards */
+  .step-list { display: flex; flex-direction: column; gap: 16px; }
+  .step-card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px 20px;
+    scroll-margin-top: 80px;
+    transition: box-shadow .2s ease, border-color .2s ease;
+  }
+  .step-card.highlighted { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-2); }
+  .step-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 6px; }
+  .step-num {
+    flex: 0 0 auto;
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--accent-2); color: var(--accent);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 16px;
+  }
+  .step-title { font-size: 17px; font-weight: 600; line-height: 1.35; }
+  .step-meta { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+  .sys-tag {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 6px;
+    background: var(--accent-2); color: var(--accent);
+    font-size: 11px; font-weight: 600; margin-right: 6px;
+  }
+  .sys-tag.edo { background: #fee2e2; color: #b91c1c; }
+  .sys-tag.erp { background: #dbeafe; color: #1e40af; }
+  .sys-tag.acc { background: #fef3c7; color: #92400e; }
+
+  .step-actions {
+    display: flex; gap: 6px; margin-left: auto;
+  }
+
+  .step-questions {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: #fafbff;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    font-size: 13.5px; color: var(--ink-2);
+  }
+  .step-questions strong { color: var(--ink); }
+  .step-questions ul { margin: 6px 0 0; padding-left: 18px; }
+  .step-questions li { margin: 2px 0; }
+
+  /* Edit mode */
+  .step-edit { display: grid; gap: 10px; margin-top: 10px; }
+  .step-edit label { font-size: 12px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .step-edit input, .step-edit textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    font-family: inherit; font-size: 14px;
+  }
+  .step-edit textarea { min-height: 110px; resize: vertical; }
+  .edit-actions { display: flex; gap: 8px; }
+
+  /* Comments */
+  .comments { margin-top: 14px; }
+  .comments-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .comments-head .count { font-size: 12px; color: var(--ink-3); }
+  .comment { background: #fafbff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .comment-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; font-size: 12px; color: var(--ink-3); }
+  .comment-body { font-size: 14px; color: var(--ink); white-space: pre-wrap; word-wrap: break-word; }
+  .comment-del { background: none; border: none; color: var(--ink-3); cursor: pointer; font-size: 12px; padding: 0; }
+  .comment-del:hover { color: var(--bad); }
+
+  .comment-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  textarea, input[type=text], input[type=url] {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-family: inherit; font-size: 14px; line-height: 1.5;
+    background: white;
+  }
+  textarea { min-height: 64px; resize: vertical; }
+  textarea:focus, input:focus { outline: 2px solid var(--accent-2); border-color: var(--accent); }
+  .form-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  .btn {
+    appearance: none; border: none; cursor: pointer;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    padding: 8px 14px; border-radius: 8px;
+    transition: background .15s ease, transform .05s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #4338ca; }
+  .btn-ghost { background: transparent; color: var(--ink-2); }
+  .btn-ghost:hover { background: var(--line); }
+  .btn-outline { background: white; color: var(--ink); border: 1px solid var(--line); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: white; color: var(--bad); border: 1px solid #fee2e2; }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-small { padding: 5px 10px; font-size: 12px; }
+
+  /* Admin section */
+  .admin-panel {
+    background: #fdf2f8;
+    border: 1px solid #fbcfe8;
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 20px;
+  }
+  .admin-panel h3 { color: #9d174d; margin-bottom: 6px; }
+  .admin-panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .add-step-card {
+    border: 2px dashed #fbcfe8;
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    background: #fff;
+    color: #be185d;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background .15s ease;
+  }
+  .add-step-card:hover { background: #fdf2f8; }
+
+  /* Footer */
+  footer.bottom { padding: 28px 0 60px; color: var(--ink-3); font-size: 13px; }
+  .footer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .muted { color: var(--ink-3); font-size: 13px; }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: white;
+    padding: 10px 16px; border-radius: 8px;
+    font-size: 13px; box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    z-index: 100;
+    max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, -4px); }
+  .toast.error { background: var(--bad); }
+
+  @media (max-width: 720px) {
+    h1 { font-size: 26px; }
+    .step-head { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand">
+      <div class="brand-mark">П</div>
+      <div>Продажи · согласование процесса</div>
+    </div>
+    <div class="top-right">
+      <span class="sync-status" id="sync-status" title="Статус подключения к Google Sheets">
+        <span class="dot"></span>
+        <span class="lbl">офлайн</span>
+      </span>
+      <span id="admin-chip" class="admin-chip" style="display:none;">режим админа</span>
+      <div class="user-pick">
+        <label for="user">Вы:</label>
+        <select id="user"></select>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <section class="hero">
+    <h1>Согласовываем процесс «Продажи»</h1>
+    <p class="lead">
+      Это рабочее пространство для обработки предложений и желаний отдела продаж
+      и коммерческого отдела. Цель — собрать замечания, разногласия и предложения
+      по каждому шагу будущего процесса, чтобы зафиксировать единую версию TO-BE
+      перед автоматизацией.
+    </p>
+
+    <div class="meta-grid">
+      <div class="meta">
+        <div class="k">Цель</div>
+        <div class="v">Утвердить сам процесс «Продажи» и определить все «хотелки» отдела продаж и коммерческого отдела.</div>
+      </div>
+      <div class="meta">
+        <div class="k">Что собираем</div>
+        <div class="v">Замечания по каждому шагу: ответственный, входы/выходы, проблемы, идеи улучшения.</div>
+      </div>
+      <div class="meta">
+        <div class="k">Срок сбора</div>
+        <div class="v">До 22.05.2026 — затем сводим разногласия на встрече.</div>
+      </div>
+      <div class="meta">
+        <div class="k">Куда уходит</div>
+        <div class="v">Аналитик сводит комментарии в финальную BPMN-схему.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTRUCTIONS -->
+  <section id="instructions">
+    <h2>Как пользоваться страницей</h2>
+    <div class="steps-howto">
+      <div class="howto-card">
+        <div class="howto-num">1</div>
+        <h3>Выберите себя в списке</h3>
+        <p>Селектор справа сверху. Комментарии помечаются цветом — видно, кто что написал.</p>
+      </div>
+      <div class="howto-card">
+        <div class="howto-num">2</div>
+        <h3>Изучите схему</h3>
+        <p>На диаграмме ниже — текущая версия процесса. Кликните по блоку, чтобы перейти к его карточке.</p>
+      </div>
+      <div class="howto-card">
+        <div class="howto-num">3</div>
+        <h3>Ответьте на вопросы шага</h3>
+        <p>В каждой карточке — вопросы по конкретному шагу. Пишите комментарии в поле под вопросами.</p>
+      </div>
+      <div class="howto-card">
+        <div class="howto-num">4</div>
+        <h3>Видите чужие комментарии</h3>
+        <p>Когда подключён Google Sheets как бэкенд — все видят комментарии друг друга. Обновление каждые 15 секунд.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIAGRAM -->
+  <section id="diagram">
+    <h2>Схема процесса</h2>
+    <p class="diagram-hint">
+      Кликните по любому блоку — откроется его карточка. Цифра возле блока — количество комментариев.
+    </p>
+
+    <div class="diagram-frame">
+      <svg class="flow" viewBox="0 0 1900 520" xmlns="http://www.w3.org/2000/svg" id="flow-svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa0b4"/>
+          </marker>
+        </defs>
+
+        <g class="node-event" transform="translate(20,75)">
+          <circle cx="22" cy="22" r="22"/>
+          <text x="22" y="65" text-anchor="middle">Обращение</text>
+        </g>
+
+        <g class="node-task" data-step="1" transform="translate(95,55)">
+          <rect width="155" height="80" rx="10"/>
+          <text class="num" x="10" y="20">1</text>
+          <text x="78" y="42" text-anchor="middle">Обработать входящий</text>
+          <text x="78" y="58" text-anchor="middle">запрос лида</text>
+          <text class="sys" x="78" y="72" text-anchor="middle">Битрикс24</text>
+        </g>
+
+        <g class="node-gw" transform="translate(275,75)">
+          <polygon points="22,0 44,22 22,44 0,22"/>
+          <text x="22" y="60" text-anchor="middle">лид новый?</text>
+        </g>
+
+        <g class="node-task" data-step="2" transform="translate(340,5)">
+          <rect width="155" height="65" rx="10"/>
+          <text class="num" x="10" y="20">2</text>
+          <text x="78" y="36" text-anchor="middle">Сформировать</text>
+          <text x="78" y="52" text-anchor="middle">карточку лида</text>
+        </g>
+
+        <g class="node-task" data-step="3" transform="translate(340,140)">
+          <rect width="155" height="65" rx="10"/>
+          <text class="num" x="10" y="20">3</text>
+          <text x="78" y="36" text-anchor="middle">Обновить</text>
+          <text x="78" y="52" text-anchor="middle">карточку лида</text>
+        </g>
+
+        <g class="node-task" data-step="4" transform="translate(525,55)">
+          <rect width="155" height="80" rx="10"/>
+          <text class="num" x="10" y="20">4</text>
+          <text x="78" y="42" text-anchor="middle">Обработать</text>
+          <text x="78" y="58" text-anchor="middle">потребности лида</text>
+          <text class="sys" x="78" y="72" text-anchor="middle">Опросный лист</text>
+        </g>
+
+        <g class="node-task" data-step="5" transform="translate(705,55)">
+          <rect width="160" height="80" rx="10"/>
+          <text class="num" x="10" y="20">5</text>
+          <text x="80" y="38" text-anchor="middle">Внести информацию</text>
+          <text x="80" y="54" text-anchor="middle">в карточку лида</text>
+          <text class="sys" x="80" y="72" text-anchor="middle">Битрикс24</text>
+        </g>
+
+        <g class="node-gw" transform="translate(890,75)">
+          <polygon points="22,0 44,22 22,44 0,22"/>
+          <text x="22" y="-2" text-anchor="middle">резерв?</text>
+        </g>
+
+        <g class="node-task" data-step="6" transform="translate(955,55)">
+          <rect width="165" height="80" rx="10"/>
+          <text class="num" x="10" y="20">6</text>
+          <text x="82" y="38" text-anchor="middle">Подготовить, согласовать</text>
+          <text x="82" y="54" text-anchor="middle">и отправить КП</text>
+          <text class="sys" x="82" y="72" text-anchor="middle">Битрикс24</text>
+        </g>
+
+        <g class="node-gw" transform="translate(1145,75)">
+          <polygon points="22,0 44,22 22,44 0,22"/>
+          <text x="22" y="60" text-anchor="middle">правки?</text>
+        </g>
+
+        <g class="node-task" data-step="7" transform="translate(1210,55)">
+          <rect width="155" height="80" rx="10"/>
+          <text class="num" x="10" y="20">7</text>
+          <text x="78" y="42" text-anchor="middle">Определить</text>
+          <text x="78" y="58" text-anchor="middle">тип сделки</text>
+        </g>
+
+        <g class="node-task" data-step="8" transform="translate(1395,40)">
+          <rect width="195" height="110" rx="10" stroke-dasharray="6 4"/>
+          <text class="num" x="10" y="22">8</text>
+          <text x="98" y="50" text-anchor="middle">Заключение</text>
+          <text x="98" y="66" text-anchor="middle">договорных отношений</text>
+          <text class="sys" x="98" y="84" text-anchor="middle">Счёт · Договор · Заявка</text>
+          <text class="sys" x="98" y="98" text-anchor="middle">Спецификация · Битрикс24 · ЭДО</text>
+        </g>
+
+        <path class="edge" d="M 64,97 L 95,95"/>
+        <path class="edge" d="M 250,95 L 275,97"/>
+        <path class="edge" d="M 319,80 C 325,40 325,40 340,38"/>
+        <path class="edge" d="M 319,114 C 325,172 325,172 340,172"/>
+        <text class="edge label" x="328" y="55">да</text>
+        <text class="edge label" x="328" y="160">нет</text>
+        <path class="edge" d="M 495,38 C 510,38 510,90 525,90"/>
+        <path class="edge" d="M 495,172 C 510,172 510,100 525,100"/>
+        <path class="edge" d="M 685,95 L 705,95"/>
+        <path class="edge" d="M 865,95 L 890,97"/>
+        <path class="edge" d="M 934,97 L 955,95"/>
+        <text class="edge label" x="940" y="92">нет</text>
+        <path class="edge" d="M 1120,95 L 1145,97"/>
+        <path class="edge" d="M 1189,97 L 1210,95"/>
+        <text class="edge label" x="1195" y="92">нет</text>
+        <path class="edge" d="M 1167,75 C 1167,20 1037,20 1037,55" stroke-dasharray="4 4"/>
+        <text class="edge label" x="1080" y="20">да (правки)</text>
+        <path class="edge" d="M 1365,95 L 1395,95"/>
+
+        <path class="edge" d="M 1590,95 C 1700,95 1700,290 60,290 C 50,290 50,295 60,300"/>
+
+        <g class="node-task" data-step="9" transform="translate(60,260)">
+          <rect width="170" height="80" rx="10"/>
+          <text class="num" x="10" y="20">9</text>
+          <text x="85" y="38" text-anchor="middle">Проверка наличия</text>
+          <text x="85" y="54" text-anchor="middle">готовой продукции</text>
+          <text class="sys" x="85" y="72" text-anchor="middle">1С:ERP · отчёт по остаткам</text>
+        </g>
+
+        <g class="node-task" data-step="10" transform="translate(260,260)">
+          <rect width="200" height="80" rx="10"/>
+          <text class="num" x="10" y="20">10</text>
+          <text x="100" y="36" text-anchor="middle">Создать сделку:</text>
+          <text x="100" y="52" text-anchor="middle">спецификация, реквизиты, договор</text>
+          <text class="sys" x="100" y="72" text-anchor="middle">1С:ERP · Битрикс24</text>
+        </g>
+
+        <g class="node-task" data-step="11" transform="translate(490,260)">
+          <rect width="185" height="80" rx="10"/>
+          <text class="num" x="10" y="20">11</text>
+          <text x="92" y="38" text-anchor="middle">Контроль сроков оплаты</text>
+          <text x="92" y="54" text-anchor="middle">перед отгрузкой</text>
+          <text class="sys" x="92" y="72" text-anchor="middle">1С:ERP · Бухгалтерия</text>
+        </g>
+
+        <g class="node-task" data-step="12" transform="translate(705,260)">
+          <rect width="185" height="80" rx="10"/>
+          <text class="num" x="10" y="20">12</text>
+          <text x="92" y="38" text-anchor="middle">Согласование сроков</text>
+          <text x="92" y="54" text-anchor="middle">отгрузки с покупателем</text>
+          <text class="sys" x="92" y="72" text-anchor="middle">Битрикс24</text>
+        </g>
+
+        <g class="node-task" data-step="13" transform="translate(920,260)">
+          <rect width="185" height="80" rx="10"/>
+          <text class="num" x="10" y="20">13</text>
+          <text x="92" y="38" text-anchor="middle">Внесение даты</text>
+          <text x="92" y="54" text-anchor="middle">отгрузки в сделку</text>
+          <text class="sys" x="92" y="72" text-anchor="middle">1С:ERP · Битрикс24</text>
+        </g>
+
+        <g class="node-task" data-step="14" transform="translate(1135,260)">
+          <rect width="175" height="80" rx="10"/>
+          <text class="num" x="10" y="20">14</text>
+          <text x="87" y="38" text-anchor="middle">Контроль</text>
+          <text x="87" y="54" text-anchor="middle">готовности заказа</text>
+          <text class="sys" x="87" y="72" text-anchor="middle">1С:ERP · статус «Заказ»</text>
+        </g>
+
+        <g class="node-gw" transform="translate(1340,278)">
+          <polygon points="22,0 44,22 22,44 0,22"/>
+          <text x="22" y="62" text-anchor="middle">принят?</text>
+        </g>
+
+        <g class="node-task" data-step="15" transform="translate(1405,360)">
+          <rect width="175" height="65" rx="10"/>
+          <text class="num" x="10" y="20">15</text>
+          <text x="87" y="36" text-anchor="middle">Оформить</text>
+          <text x="87" y="52" text-anchor="middle">возврат</text>
+        </g>
+
+        <g class="node-event end" transform="translate(1620,278)">
+          <circle cx="22" cy="22" r="22"/>
+          <text x="22" y="65" text-anchor="middle">Заказ закрыт</text>
+        </g>
+
+        <path class="edge" d="M 230,300 L 260,300"/>
+        <path class="edge" d="M 460,300 L 490,300"/>
+        <path class="edge" d="M 675,300 L 705,300"/>
+        <path class="edge" d="M 890,300 L 920,300"/>
+        <path class="edge" d="M 1105,300 L 1135,300"/>
+        <path class="edge" d="M 1310,300 L 1340,300"/>
+        <path class="edge" d="M 1384,300 L 1620,300"/>
+        <text class="edge label" x="1450" y="294">да</text>
+        <path class="edge" d="M 1362,322 C 1362,360 1390,392 1405,392"/>
+        <text class="edge label" x="1340" y="350">нет</text>
+        <path class="edge" d="M 1580,392 C 1640,392 1644,322 1640,322"/>
+      </svg>
+
+      <div class="legend">
+        <span class="item"><span class="swatch start"></span>Начало</span>
+        <span class="item"><span class="swatch task"></span>Задача</span>
+        <span class="item"><span class="swatch gw"></span>Развилка</span>
+        <span class="item"><span class="swatch end"></span>Конец</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEPS -->
+  <section id="steps">
+    <h2>Карточки шагов · комментарии</h2>
+    <p class="muted">У каждого шага — вопросы для обсуждения и поле для комментариев. Не обязательно отвечать на все вопросы — пишите то, что считаете важным.</p>
+
+    <!-- Admin panel (visible only for Алиса) -->
+    <div class="admin-panel" id="admin-panel" style="display:none;">
+      <h3>Режим админа</h3>
+      <p style="color:#9d174d; margin-bottom: 10px;">Алиса может редактировать названия шагов, системы и вопросы, добавлять и удалять шаги. Изменения сохраняются в Google Sheets и видны всем.</p>
+      <div class="row">
+        <button class="btn btn-outline btn-small" id="btn-reset-steps">Сбросить шаги к исходным</button>
+        <span class="muted">Схема сверху не пересчитывается автоматически — это справочная иллюстрация.</span>
+      </div>
+    </div>
+
+    <div class="step-list" id="step-list"><!-- generated by JS --></div>
+
+    <!-- Add new step (admin only) -->
+    <div class="add-step-card" id="add-step-card" style="display:none;">+ Добавить новый шаг</div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bottom">
+    <h2 style="font-size: 18px; margin-bottom: 14px;">Бэкап и обмен</h2>
+    <div class="footer-actions">
+      <button class="btn btn-outline" id="btn-export">Экспортировать всё в JSON</button>
+      <button class="btn btn-outline" id="btn-import">Загрузить из файла…</button>
+      <input type="file" id="import-file" accept=".json" hidden />
+      <button class="btn btn-ghost" id="btn-clear">Очистить мои локальные данные</button>
+    </div>
+
+    <details style="background: white; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 18px;">
+      <summary style="cursor: pointer; font-weight: 600; color: var(--ink);">Настройка Google Sheets как бэкенда</summary>
+      <div style="margin-top: 10px;">
+        <p>Чтобы все стейкхолдеры видели комментарии друг друга в реальном времени, нужно подключить Google Sheets через Apps Script.</p>
+        <ol style="margin: 6px 0 10px 18px; color: var(--ink-2);">
+          <li>Откройте файл <code>BACKEND_SETUP.md</code> в этой же папке и следуйте инструкции (5 минут).</li>
+          <li>После деплоя Apps Script — скопируйте полученный URL.</li>
+          <li>Вставьте URL ниже и нажмите «Сохранить».</li>
+        </ol>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="url" id="backend-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width: 320px;">
+          <button class="btn btn-primary" id="btn-save-backend">Сохранить URL</button>
+          <button class="btn btn-ghost" id="btn-clear-backend">Сбросить</button>
+        </div>
+        <p class="muted" style="margin-top: 10px;">URL хранится в вашем браузере. Чтобы все пользователи использовали один и тот же бэкенд, можно прописать URL в строке адреса: <code>index.html?backend=URL</code> и разослать эту ссылку команде.</p>
+      </div>
+    </details>
+
+    <div class="muted">
+      Без подключённого бэкенда комментарии хранятся только локально (localStorage) — ими можно обменяться через экспорт/импорт JSON.
+    </div>
+  </footer>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONFIG
+   ========================================================= */
+const USERS = [
+  { name: "Станислав", cls: "usr-stas"    },
+  { name: "Филипп",    cls: "usr-philipp" },
+  { name: "Дмитрий",   cls: "usr-dmitry"  },
+  { name: "Елена",     cls: "usr-elena"   },
+  { name: "Алиса",     cls: "usr-alisa"   },
+];
+const ADMIN_USER = "Алиса";
+
+const STORAGE_USER     = "sales_user_v2";
+const STORAGE_COMMENTS = "sales_comments_v2";
+const STORAGE_STEPS    = "sales_steps_v2";
+const STORAGE_BACKEND  = "sales_backend_url_v2";
+
+// Backend URL: read from ?backend= URL param first, else from localStorage
+function getBackendUrl() {
+  const urlParam = new URLSearchParams(location.search).get("backend");
+  if (urlParam) return urlParam;
+  return localStorage.getItem(STORAGE_BACKEND) || "";
+}
+
+const POLL_INTERVAL = 15000; // 15s
+
+/* =========================================================
+   ШАГИ ПО УМОЛЧАНИЮ
+   ========================================================= */
+const DEFAULT_STEPS = [
+  { id: 1,  title: "Обработать входящий запрос лида",
+    systems: ["Битрикс24"],
+    questions: [
+      "Все ли каналы (сайт, почта, телефон, мессенджеры, выставки) создают лид автоматически?",
+      "Какое SLA на первичный отклик после обращения?",
+      "Кто отвечает, если лид пришёл вне рабочего времени?",
+      "Что делать с лидами без контактных данных?"
+    ]
+  },
+  { id: 2, title: "Сформировать карточку лида",
+    systems: ["Битрикс24"],
+    questions: [
+      "Какие поля карточки обязательны при автозаведении?",
+      "Что подтягивается из CRM/email/телефонии автоматически, а что менеджер заполняет руками?",
+      "Кто получает уведомление о новом лиде?",
+      "Кто проверяет корректность данных в карточке?"
+    ]
+  },
+  { id: 3, title: "Обновить карточку лида",
+    systems: ["Битрикс24"],
+    questions: [
+      "По каким полям определяем дубль (телефон, email, ИНН, ФИО)?",
+      "Кто решает: обновлять существующую карточку или создать новую?",
+      "Сохраняется ли история изменений? Кто её просматривает?",
+      "Что делать при конфликте старых и новых данных?"
+    ]
+  },
+  { id: 4, title: "Обработать потребности лида",
+    systems: ["Опросный лист"],
+    questions: [
+      "Где сейчас живёт опросный лист — бумага, Битрикс24, Google-форма?",
+      "Какие вопросы обязательны, а какие — опциональны?",
+      "Что делать, если клиент не отвечает на часть вопросов?",
+      "Кто проверяет полноту заполнения перед следующим шагом?"
+    ]
+  },
+  { id: 5, title: "Внести информацию в карточку лида",
+    systems: ["Битрикс24"],
+    questions: [
+      "Какие данные из опросного листа попадают в карточку автоматически?",
+      "Можно ли работать с карточкой через мобильное приложение?",
+      "Какие данные критичны для следующего шага (КП)?",
+      "Кто проверяет качество заполнения?"
+    ]
+  },
+  { id: 6, title: "Подготовить, согласовать и отправить КП",
+    systems: ["Битрикс24"],
+    questions: [
+      "Есть ли шаблоны КП? Кто их обновляет и где они хранятся?",
+      "Какие КП требуют согласования с руководителем — все или часть?",
+      "Через какой канал отправляем КП (Email, ЭДО, мессенджер)?",
+      "Как фиксируем факт отправки и факт получения клиентом?",
+      "Как трекаем стадию «КП в работе у клиента»?"
+    ]
+  },
+  { id: 7, title: "Определить тип сделки",
+    systems: [],
+    questions: [
+      "Какие типы сделок у нас есть (новый/повторный/госконтракт/тендер/опт)?",
+      "Тип определяет менеджер или система автоматически?",
+      "От типа сделки зависят дальнейшие шаги — нужна явная развилка в процессе?",
+      "Кто пересматривает тип, если ситуация поменялась?"
+    ]
+  },
+  { id: 8, title: "Заключение договорных отношений (Счёт · Договор · Заявка · Спецификация)",
+    systems: ["Битрикс24","ЭДО"],
+    questions: [
+      "Все 4 документа формируются в Битрикс24 или часть в 1С:ERP?",
+      "Кто согласовывает договор: юрист, руководитель, финансы?",
+      "На каком этапе подключаем ЭДО?",
+      "Как трекаем подписание со стороны клиента?",
+      "Что делаем, если клиент тянет с подписанием?"
+    ]
+  },
+  { id: 9, title: "Проверка наличия готовой продукции",
+    systems: ["1С:ERP"],
+    questions: [
+      "Откуда менеджер видит остатки — напрямую в 1С:ERP или через Битрикс24?",
+      "Что делать при отсутствии товара — резерв, запуск производства, отказ клиенту?",
+      "Как часто обновляются данные об остатках?",
+      "Кто отвечает за корректность остатков в системе?"
+    ]
+  },
+  { id: 10, title: "Создать сделку: спецификация, реквизиты, договор",
+    systems: ["1С:ERP","Битрикс24"],
+    questions: [
+      "Сделка создаётся в 1С автоматически из Битрикс24 или вручную?",
+      "Кто ведёт справочник готовых спецификаций?",
+      "Как избежать двойного ввода реквизитов клиента?",
+      "Что делать, если данные в Битрикс24 и 1С не совпадают?"
+    ]
+  },
+  { id: 11, title: "Контроль сроков оплаты от покупателя перед отгрузкой",
+    systems: ["1С:ERP","1С:Бухгалтерия","Битрикс24"],
+    questions: [
+      "Где менеджер видит факт оплаты — в Битрикс24 или 1С:Бухгалтерия?",
+      "Какие условия оплаты: 100% предоплата, частичная, постоплата?",
+      "Через сколько дней просрочки эскалируем и кому?",
+      "Кому уходит уведомление о просроченной оплате?"
+    ]
+  },
+  { id: 12, title: "Согласование сроков отгрузки с покупателем",
+    systems: ["Битрикс24"],
+    questions: [
+      "Согласование письменное (email/чат) или достаточно устного?",
+      "Кто фиксирует согласованную дату в системе?",
+      "Что делать при переносе даты — переоформлять документы?",
+      "Какие максимальные сроки отгрузки допустимы?"
+    ]
+  },
+  { id: 13, title: "Внесение информации о дате отгрузки в сделку",
+    systems: ["1С:ERP","Битрикс24"],
+    questions: [
+      "Дата вводится в обеих системах или синхронизируется автоматически?",
+      "Кому уходят уведомления о смене даты?",
+      "Можно ли блокировать отгрузку без проставленной даты?",
+      "Кто ответственный за актуальность даты?"
+    ]
+  },
+  { id: 14, title: "Контроль готовности заказа",
+    systems: ["1С:ERP"],
+    questions: [
+      "По какому статусу документа «Заказ клиента» считаем заказ готовым?",
+      "Где менеджер видит статус — в 1С или Битрикс24?",
+      "Что делать при срыве сроков производства?",
+      "Кому уходит уведомление о готовности заказа?"
+    ]
+  },
+  { id: 15, title: "Оформить возврат (если товар принят не в полном объёме)",
+    systems: ["Битрикс24","1С:ERP"],
+    questions: [
+      "Какие основания для возврата мы фиксируем?",
+      "Кто проводит возврат в 1С — менеджер или бухгалтер?",
+      "Как закрывается сделка после возврата?",
+      "Какие финансовые операции связаны с возвратом?"
+    ]
+  },
+];
+
+/* =========================================================
+   SYS-TAG CSS МАППИНГ
+   ========================================================= */
+function sysClass(name) {
+  const n = (name || "").toLowerCase();
+  if (n.includes("ерп") || n.includes("erp")) return "sys-tag erp";
+  if (n.includes("эдо") || n.includes("edo")) return "sys-tag edo";
+  if (n.includes("бухгал")) return "sys-tag acc";
+  return "sys-tag";
+}
+
+/* =========================================================
+   ХРАНИЛИЩЕ
+   ========================================================= */
+let state = {
+  comments: {},
+  steps: [],
+};
+
+function loadLocal() {
+  try { state.comments = JSON.parse(localStorage.getItem(STORAGE_COMMENTS)) || {}; }
+  catch { state.comments = {}; }
+  try { state.steps = JSON.parse(localStorage.getItem(STORAGE_STEPS)) || []; }
+  catch { state.steps = []; }
+  if (!Array.isArray(state.steps) || !state.steps.length) {
+    state.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS));
+  }
+}
+function saveLocal() {
+  localStorage.setItem(STORAGE_COMMENTS, JSON.stringify(state.comments));
+  localStorage.setItem(STORAGE_STEPS, JSON.stringify(state.steps));
+}
+
+function getCurrentUser() {
+  return localStorage.getItem(STORAGE_USER) || USERS[0].name;
+}
+function setCurrentUser(n) {
+  localStorage.setItem(STORAGE_USER, n);
+}
+function userMeta(name) {
+  return USERS.find(u => u.name === name) || { name: name || "Другое", cls: "usr-elena" };
+}
+function isAdmin() {
+  return getCurrentUser() === ADMIN_USER;
+}
+
+/* =========================================================
+   BACKEND (Google Apps Script)
+   ========================================================= */
+let backendOnline = false;
+function setSyncStatus(state, text) {
+  const el = document.getElementById("sync-status");
+  el.classList.remove("online","offline","error");
+  el.classList.add(state);
+  el.querySelector(".lbl").textContent = text;
+}
+
+async function backendGet() {
+  const url = getBackendUrl();
+  if (!url) return null;
+  const res = await fetch(url, { method: "GET" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+async function backendPost(payload) {
+  const url = getBackendUrl();
+  if (!url) return null;
+  const res = await fetch(url, {
+    method: "POST",
+    body: JSON.stringify(payload),
+    // no Content-Type → avoids CORS preflight on Apps Script
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+async function syncFromBackend(quiet = false) {
+  const url = getBackendUrl();
+  if (!url) { setSyncStatus("offline", "офлайн"); backendOnline = false; return; }
+  try {
+    if (!quiet) setSyncStatus("offline", "синхронизация…");
+    const data = await backendGet();
+    if (data && data.comments) state.comments = data.comments;
+    if (data && Array.isArray(data.process) && data.process.length) state.steps = data.process;
+    saveLocal();
+    renderStepList();
+    renderAllComments();
+    backendOnline = true;
+    setSyncStatus("online", "онлайн");
+  } catch (err) {
+    backendOnline = false;
+    setSyncStatus("error", "ошибка подключения");
+    if (!quiet) showToast("Не удалось подключиться к Google Sheets: " + err.message, true);
+  }
+}
+
+async function pushAddComment(c) {
+  if (!getBackendUrl()) return;
+  try { await backendPost({ action: "addComment", ...c }); }
+  catch (err) { showToast("Не удалось сохранить в Sheets: " + err.message, true); }
+}
+async function pushDeleteComment(id) {
+  if (!getBackendUrl()) return;
+  try { await backendPost({ action: "deleteComment", id }); }
+  catch (err) { showToast("Не удалось удалить в Sheets: " + err.message, true); }
+}
+async function pushSaveProcess() {
+  if (!getBackendUrl()) return;
+  try { await backendPost({ action: "saveProcess", steps: state.steps }); }
+  catch (err) { showToast("Не удалось сохранить шаги в Sheets: " + err.message, true); }
+}
+
+/* =========================================================
+   ВСПОМОГАТЕЛЬНОЕ
+   ========================================================= */
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function formatTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleString("ru-RU", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+function pluralize(n, forms) {
+  const mod10 = n % 10, mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return forms[0];
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return forms[1];
+  return forms[2];
+}
+function getStep(id) { return state.steps.find(s => String(s.id) === String(id)); }
+function nextStepId() {
+  const ids = state.steps.map(s => Number(s.id) || 0);
+  return (Math.max(0, ...ids) + 1);
+}
+
+/* =========================================================
+   ОТРИСОВКА ШАГОВ
+   ========================================================= */
+function renderStepList() {
+  const root = document.getElementById("step-list");
+  const adminVisible = isAdmin();
+  root.innerHTML = state.steps.map((s, idx) => {
+    const sysHtml = (s.systems || []).map(name =>
+      `<span class="${sysClass(name)}">${escapeHtml(name)}</span>`).join(" ");
+    const qHtml = (s.questions || []).map(q => `<li>${escapeHtml(q)}</li>`).join("");
+    const adminControls = adminVisible ? `
+      <div class="step-actions">
+        ${idx > 0 ? `<button class="btn btn-ghost btn-small" data-act="up" data-id="${s.id}" title="Выше">↑</button>` : ""}
+        ${idx < state.steps.length - 1 ? `<button class="btn btn-ghost btn-small" data-act="down" data-id="${s.id}" title="Ниже">↓</button>` : ""}
+        <button class="btn btn-outline btn-small" data-act="edit" data-id="${s.id}">Редактировать</button>
+        <button class="btn btn-danger btn-small" data-act="delete" data-id="${s.id}">Удалить</button>
+      </div>` : "";
+    return `
+      <article class="step-card" id="step-${s.id}" data-step="${s.id}">
+        <div class="step-head">
+          <div class="step-num">${idx + 1}</div>
+          <div style="flex:1;">
+            <div class="step-title">${escapeHtml(s.title)}</div>
+            <div class="step-meta">${sysHtml}</div>
+          </div>
+          ${adminControls}
+        </div>
+        <div class="step-body" data-body="${s.id}">
+          ${qHtml ? `<div class="step-questions"><strong>На что обратить внимание:</strong><ul>${qHtml}</ul></div>` : ""}
+          <div class="comments" data-step="${s.id}">
+            <div class="comments-head">
+              <span class="count" data-count-for="${s.id}">0 комментариев</span>
+            </div>
+            <div class="comment-list" data-list-for="${s.id}"></div>
+            <form class="comment-form" data-form-for="${s.id}">
+              <textarea placeholder="Ваш комментарий по шагу №${idx + 1}…" required></textarea>
+              <div class="form-row">
+                <span class="muted">От: <span class="usr-badge" data-mirror-user></span></span>
+                <button type="submit" class="btn btn-primary">Добавить</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  document.getElementById("admin-panel").style.display = adminVisible ? "block" : "none";
+  document.getElementById("add-step-card").style.display = adminVisible ? "block" : "none";
+
+  syncUserBadges();
+}
+
+/* =========================================================
+   КОММЕНТАРИИ
+   ========================================================= */
+function renderComments(stepKey) {
+  const list = document.querySelector(`[data-list-for="${stepKey}"]`);
+  if (!list) return;
+  const arr = (state.comments[stepKey] || []).slice().sort((a,b) => a.ts - b.ts);
+  list.innerHTML = arr.map(c => {
+    const meta = userMeta(c.author);
+    const canDelete = (c.author === getCurrentUser()) || isAdmin();
+    return `
+      <div class="comment" data-id="${c.id}">
+        <div class="comment-head">
+          <span class="usr-badge ${meta.cls}">${escapeHtml(meta.name)}</span>
+          <span>${formatTime(c.ts)} ${canDelete ? `· <button class="comment-del" data-del="${c.id}" data-step="${stepKey}">удалить</button>` : ""}</span>
+        </div>
+        <div class="comment-body">${escapeHtml(c.text)}</div>
+      </div>
+    `;
+  }).join("");
+  const countEl = document.querySelector(`[data-count-for="${stepKey}"]`);
+  if (countEl) {
+    const n = arr.length;
+    countEl.textContent = n === 0 ? "пока нет комментариев"
+      : `${n} ${pluralize(n, ["комментарий","комментария","комментариев"])}`;
+  }
+}
+function renderAllComments() {
+  state.steps.forEach(s => renderComments(s.id));
+  updateBadges();
+}
+
+function addComment(stepKey, text) {
+  const author = getCurrentUser();
+  const c = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    stepKey: String(stepKey),
+    author,
+    text: text.trim(),
+    ts: Date.now()
+  };
+  if (!state.comments[stepKey]) state.comments[stepKey] = [];
+  state.comments[stepKey].push(c);
+  saveLocal();
+  renderComments(stepKey);
+  updateBadges();
+  pushAddComment(c);
+  showToast("Комментарий добавлен");
+}
+
+function deleteComment(stepKey, id) {
+  if (!state.comments[stepKey]) return;
+  state.comments[stepKey] = state.comments[stepKey].filter(c => c.id !== id);
+  saveLocal();
+  renderComments(stepKey);
+  updateBadges();
+  pushDeleteComment(id);
+}
+
+/* =========================================================
+   БЕЙДЖИ НА SVG
+   ========================================================= */
+function updateBadges() {
+  document.querySelectorAll(".badge-comments, .badge-text").forEach(el => el.remove());
+  Object.keys(state.comments).forEach(stepKey => {
+    const n = (state.comments[stepKey] || []).length;
+    if (!n) return;
+    const node = document.querySelector(`g.node-task[data-step="${stepKey}"]`);
+    if (!node) return;
+    const rect = node.querySelector("rect");
+    const w = parseFloat(rect.getAttribute("width"));
+    const ns = "http://www.w3.org/2000/svg";
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("cx", w - 10);
+    circle.setAttribute("cy", 10);
+    circle.setAttribute("r", 10);
+    circle.setAttribute("class", "badge-comments");
+    node.appendChild(circle);
+    const txt = document.createElementNS(ns, "text");
+    txt.setAttribute("x", w - 10);
+    txt.setAttribute("y", 14);
+    txt.setAttribute("text-anchor", "middle");
+    txt.setAttribute("class", "badge-text");
+    txt.textContent = n > 9 ? "9+" : String(n);
+    node.appendChild(txt);
+  });
+}
+
+/* =========================================================
+   USER BADGES SYNC
+   ========================================================= */
+function syncUserBadges() {
+  const u = userMeta(getCurrentUser());
+  document.querySelectorAll("[data-mirror-user]").forEach(el => {
+    el.className = `usr-badge ${u.cls}`;
+    el.textContent = u.name;
+  });
+  document.getElementById("admin-chip").style.display = isAdmin() ? "inline-flex" : "none";
+}
+
+/* =========================================================
+   АДМИН: РЕДАКТИРОВАНИЕ ШАГА
+   ========================================================= */
+function openEditStep(id) {
+  const s = getStep(id); if (!s) return;
+  const body = document.querySelector(`[data-body="${id}"]`);
+  body.innerHTML = `
+    <div class="step-edit">
+      <div>
+        <label>Название шага</label>
+        <input type="text" id="edit-title-${id}" value="${escapeHtml(s.title)}">
+      </div>
+      <div>
+        <label>Системы (через запятую)</label>
+        <input type="text" id="edit-systems-${id}" value="${escapeHtml((s.systems||[]).join(", "))}" placeholder="Битрикс24, 1С:ERP">
+      </div>
+      <div>
+        <label>Вопросы (каждый с новой строки)</label>
+        <textarea id="edit-questions-${id}" rows="6">${escapeHtml((s.questions||[]).join("\n"))}</textarea>
+      </div>
+      <div class="edit-actions">
+        <button class="btn btn-primary" data-act="save-edit" data-id="${id}">Сохранить</button>
+        <button class="btn btn-ghost" data-act="cancel-edit" data-id="${id}">Отмена</button>
+      </div>
+    </div>
+  `;
+}
+function saveStepEdit(id) {
+  const s = getStep(id); if (!s) return;
+  const title = document.getElementById(`edit-title-${id}`).value.trim();
+  const systems = document.getElementById(`edit-systems-${id}`).value.split(",").map(x => x.trim()).filter(Boolean);
+  const questions = document.getElementById(`edit-questions-${id}`).value.split("\n").map(x => x.trim()).filter(Boolean);
+  if (!title) { showToast("Название не может быть пустым", true); return; }
+  s.title = title;
+  s.systems = systems;
+  s.questions = questions;
+  saveLocal();
+  renderStepList();
+  renderAllComments();
+  pushSaveProcess();
+  showToast("Шаг сохранён");
+}
+function deleteStep(id) {
+  const s = getStep(id); if (!s) return;
+  if (!confirm(`Удалить шаг «${s.title}»?\nКомментарии к нему тоже будут удалены.`)) return;
+  state.steps = state.steps.filter(x => String(x.id) !== String(id));
+  delete state.comments[id];
+  saveLocal();
+  renderStepList();
+  renderAllComments();
+  pushSaveProcess();
+  showToast("Шаг удалён");
+}
+function moveStep(id, dir) {
+  const idx = state.steps.findIndex(x => String(x.id) === String(id));
+  if (idx < 0) return;
+  const ni = idx + dir;
+  if (ni < 0 || ni >= state.steps.length) return;
+  const [it] = state.steps.splice(idx, 1);
+  state.steps.splice(ni, 0, it);
+  saveLocal();
+  renderStepList();
+  renderAllComments();
+  pushSaveProcess();
+}
+function addNewStep() {
+  const id = nextStepId();
+  state.steps.push({
+    id,
+    title: "Новый шаг",
+    systems: [],
+    questions: ["Какие вопросы обсудить по этому шагу?"]
+  });
+  saveLocal();
+  renderStepList();
+  renderAllComments();
+  pushSaveProcess();
+  const card = document.getElementById(`step-${id}`);
+  if (card) {
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => openEditStep(id), 400);
+  }
+}
+function resetStepsToDefault() {
+  if (!confirm("Сбросить все шаги к исходной версии? Комментарии не будут затронуты.")) return;
+  state.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS));
+  saveLocal();
+  renderStepList();
+  renderAllComments();
+  pushSaveProcess();
+  showToast("Шаги сброшены к исходной версии");
+}
+
+/* =========================================================
+   ЭКСПОРТ / ИМПОРТ
+   ========================================================= */
+function exportJSON() {
+  const payload = {
+    exportedBy: getCurrentUser(),
+    exportedAt: new Date().toISOString(),
+    comments: state.comments,
+    steps: state.steps,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `prodazhi-feedback-${(getCurrentUser()||"").replace(/\s+/g,"_")}-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Файл сохранён");
+}
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const data = JSON.parse(fr.result);
+      const merge = data.comments || {};
+      Object.entries(merge).forEach(([k, arr]) => {
+        if (!Array.isArray(arr)) return;
+        if (!state.comments[k]) state.comments[k] = [];
+        arr.forEach(c => {
+          if (!state.comments[k].some(x => x.id === c.id)) state.comments[k].push(c);
+        });
+        state.comments[k].sort((a,b) => a.ts - b.ts);
+      });
+      if (Array.isArray(data.steps) && data.steps.length) state.steps = data.steps;
+      saveLocal();
+      renderStepList();
+      renderAllComments();
+      showToast("Импорт выполнен");
+    } catch (err) {
+      alert("Не удалось прочитать файл: " + err.message);
+    }
+  };
+  fr.readAsText(file);
+  e.target.value = "";
+}
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+let toastTimer = null;
+function showToast(msg, isErr = false) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.toggle("error", !!isErr);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* =========================================================
+   ИНИЦИАЛИЗАЦИЯ
+   ========================================================= */
+function initUserSelect() {
+  const sel = document.getElementById("user");
+  sel.innerHTML = USERS.map(u => `<option value="${escapeHtml(u.name)}">${escapeHtml(u.name)}</option>`).join("");
+  sel.value = getCurrentUser();
+  sel.addEventListener("change", e => {
+    setCurrentUser(e.target.value);
+    syncUserBadges();
+    renderStepList();
+    renderAllComments();
+  });
+}
+
+function initBackendUI() {
+  const inp = document.getElementById("backend-url");
+  inp.value = localStorage.getItem(STORAGE_BACKEND) || "";
+  document.getElementById("btn-save-backend").addEventListener("click", async () => {
+    const v = (inp.value || "").trim();
+    if (!v) { showToast("Введите URL Web App", true); return; }
+    localStorage.setItem(STORAGE_BACKEND, v);
+    showToast("URL сохранён, проверяю подключение…");
+    await syncFromBackend();
+  });
+  document.getElementById("btn-clear-backend").addEventListener("click", () => {
+    localStorage.removeItem(STORAGE_BACKEND);
+    inp.value = "";
+    setSyncStatus("offline", "офлайн");
+    showToast("URL сброшен");
+  });
+}
+
+function bindGlobalEvents() {
+  // form submissions
+  document.body.addEventListener("submit", e => {
+    const form = e.target.closest(".comment-form");
+    if (!form) return;
+    e.preventDefault();
+    const step = form.getAttribute("data-form-for");
+    const ta = form.querySelector("textarea");
+    if (!ta.value.trim()) return;
+    addComment(step, ta.value);
+    ta.value = "";
+  });
+
+  // clicks (delegated)
+  document.body.addEventListener("click", e => {
+    const del = e.target.closest("[data-del]");
+    if (del) {
+      const id = del.getAttribute("data-del");
+      const step = del.getAttribute("data-step");
+      if (confirm("Удалить комментарий?")) deleteComment(step, id);
+      return;
+    }
+    const act = e.target.closest("[data-act]");
+    if (act) {
+      const a = act.getAttribute("data-act");
+      const id = act.getAttribute("data-id");
+      if (a === "edit") openEditStep(id);
+      else if (a === "save-edit") saveStepEdit(id);
+      else if (a === "cancel-edit") { renderStepList(); renderAllComments(); }
+      else if (a === "delete") deleteStep(id);
+      else if (a === "up") moveStep(id, -1);
+      else if (a === "down") moveStep(id, +1);
+      return;
+    }
+    // diagram → scroll to step card
+    const node = e.target.closest("g.node-task");
+    if (node) {
+      const s = node.getAttribute("data-step");
+      const card = document.getElementById(`step-${s}`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+        card.classList.add("highlighted");
+        setTimeout(() => card.classList.remove("highlighted"), 1800);
+      }
+    }
+  });
+
+  // footer
+  document.getElementById("btn-export").addEventListener("click", exportJSON);
+  document.getElementById("btn-clear").addEventListener("click", () => {
+    if (confirm("Очистить все локальные данные? Если подключён Google Sheets — оттуда данные не удалятся, они подгрузятся обратно при синхронизации.")) {
+      state.comments = {};
+      state.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS));
+      saveLocal();
+      renderStepList();
+      renderAllComments();
+      showToast("Локальные данные очищены");
+    }
+  });
+  document.getElementById("btn-import").addEventListener("click", () =>
+    document.getElementById("import-file").click());
+  document.getElementById("import-file").addEventListener("change", importJSON);
+
+  // admin
+  document.getElementById("add-step-card").addEventListener("click", addNewStep);
+  document.getElementById("btn-reset-steps").addEventListener("click", resetStepsToDefault);
+}
+
+async function init() {
+  loadLocal();
+  initUserSelect();
+  initBackendUI();
+  bindGlobalEvents();
+  renderStepList();
+  renderAllComments();
+
+  if (getBackendUrl()) {
+    await syncFromBackend();
+    setInterval(() => syncFromBackend(true), POLL_INTERVAL);
+  } else {
+    setSyncStatus("offline", "офлайн (только локально)");
+  }
+}
+
+init();
+</script>
+</body>
+</html>
