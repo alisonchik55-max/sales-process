@@ -3,7 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Продажи · согласование бизнес-процесса</title>
+<title>Согласование бизнес-процессов</title>
+
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn.css">
+<script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-modeler.development.js"></script>
+
 <style>
   :root {
     --bg: #f6f7fb;
@@ -20,15 +26,12 @@
     --radius: 12px;
     --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06);
   }
-
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: var(--bg);
-    color: var(--ink);
-    font-size: 15px;
-    line-height: 1.55;
+    background: var(--bg); color: var(--ink);
+    font-size: 15px; line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
   a { color: var(--accent); }
@@ -42,36 +45,17 @@
   section { padding: 40px 0; border-bottom: 1px solid var(--line); }
   section:last-of-type { border-bottom: none; }
 
-  /* Header */
   header.top {
     position: sticky; top: 0; z-index: 50;
     background: rgba(255,255,255,.92);
     backdrop-filter: saturate(140%) blur(8px);
     border-bottom: 1px solid var(--line);
   }
-  .top-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 12px 0;
-    flex-wrap: wrap;
-  }
-  .brand {
-    display: flex; align-items: center; gap: 10px;
-    font-weight: 700; font-size: 15px; letter-spacing: -0.01em;
-  }
-  .brand-mark {
-    width: 30px; height: 30px; border-radius: 8px;
-    background: linear-gradient(135deg, #4f46e5, #06b6d4);
-    display: grid; place-items: center; color: white; font-weight: 700;
-  }
-  .top-right {
-    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  }
-  .sync-status {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; color: var(--ink-3);
-    padding: 4px 10px; border-radius: 999px;
-    background: var(--line);
-  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #4f46e5, #06b6d4); display: grid; place-items: center; color: white; font-weight: 700; }
+  .top-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .sync-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); padding: 4px 10px; border-radius: 999px; background: var(--line); }
   .sync-status .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ink-3); }
   .sync-status.online .dot { background: var(--ok); }
   .sync-status.online { color: #166534; background: #dcfce7; }
@@ -79,9 +63,6 @@
   .sync-status.offline { color: #92400e; background: #fef3c7; }
   .sync-status.error .dot { background: var(--bad); }
   .sync-status.error { color: #991b1b; background: #fee2e2; }
-  .sync-status .spin { animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
   .user-pick { display: flex; align-items: center; gap: 8px; }
   .user-pick label { font-size: 13px; color: var(--ink-3); }
   .user-pick select {
@@ -94,156 +75,137 @@
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234b5063' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
     background-repeat: no-repeat; background-position: right 10px center;
   }
+  .admin-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #fce7f3; color: #be185d; }
 
-  /* Admin chip */
-  .admin-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 600; padding: 4px 10px;
-    border-radius: 999px;
-    background: #fce7f3; color: #be185d;
-  }
-
-  /* User badges (also used inline) */
-  .usr-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 3px 10px; border-radius: 999px;
-    font-size: 12px; font-weight: 600;
-  }
-  .usr-badge::before {
-    content: ""; width: 8px; height: 8px; border-radius: 999px; background: currentColor;
-  }
+  .usr-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .usr-badge::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: currentColor; }
   .usr-stas    { color: #2563eb; background: #dbeafe; }
   .usr-philipp { color: #16a34a; background: #dcfce7; }
   .usr-dmitry  { color: #7c3aed; background: #ede9fe; }
   .usr-elena   { color: #ea580c; background: #ffedd5; }
   .usr-alisa   { color: #be185d; background: #fce7f3; }
 
-  /* Hero */
   .hero { padding: 56px 0 24px; }
   .hero p.lead { font-size: 17px; max-width: 760px; }
-  .meta-grid {
-    margin-top: 28px;
-    display: grid; gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  }
-  .meta {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 18px;
-  }
-  .meta .k {
-    font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
-    color: var(--ink-3); font-weight: 600; margin-bottom: 6px;
-  }
+  .meta-grid { margin-top: 28px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .meta { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .meta .k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); font-weight: 600; margin-bottom: 6px; }
   .meta .v { font-size: 15px; color: var(--ink); }
 
-  /* Instructions */
-  .steps-howto {
-    display: grid; gap: 14px;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  .steps-howto { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .howto-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .howto-num { width: 28px; height: 28px; border-radius: 999px; background: var(--accent-2); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+
+  /* Process tabs */
+  .process-tabs {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    margin-top: 24px;
+    border-bottom: 1px solid var(--line);
   }
-  .howto-card {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 18px;
-    display: flex; flex-direction: column; gap: 8px;
+  .tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    font-size: 14px; font-weight: 600;
+    color: var(--ink-3);
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: -1px;
+    user-select: none;
   }
-  .howto-num {
-    width: 28px; height: 28px; border-radius: 999px;
-    background: var(--accent-2); color: var(--accent);
+  .tab:hover { color: var(--ink-2); background: rgba(0,0,0,0.03); }
+  .tab.active {
+    background: white;
+    border-color: var(--line);
+    border-bottom: 1px solid white;
+    color: var(--ink);
+  }
+  .tab .close {
+    appearance: none;
+    background: none; border: none;
+    color: var(--ink-3); cursor: pointer;
+    padding: 0; margin: 0 0 0 4px;
+    font-size: 14px; font-weight: 700;
+    width: 18px; height: 18px;
     display: grid; place-items: center;
-    font-weight: 700; font-size: 14px;
+    border-radius: 4px; line-height: 1;
   }
+  .tab .close:hover { color: var(--bad); background: #fee2e2; }
+  .tab-name { cursor: pointer; }
+  .tab-add {
+    appearance: none; background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--ink-3);
+    padding: 9px 12px;
+    margin-bottom: -1px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+  }
+  .tab-add:hover { color: var(--accent); border-color: var(--accent); }
 
   /* Diagram */
-  .diagram-frame {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 18px;
-    overflow-x: auto;
-  }
+  .diagram-frame { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px; position: relative; }
   .diagram-hint { font-size: 13px; color: var(--ink-3); margin-bottom: 10px; }
-  svg.flow { width: 100%; height: auto; min-width: 980px; }
+  #bpmn-canvas {
+    position: relative; width: 100%; height: 580px;
+    background: #fff; border-radius: 10px; overflow: hidden;
+  }
+  .bpmn-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+  .bpmn-toolbar .right { margin-left: auto; display: flex; gap: 6px; }
 
-  .node-task rect { fill: #ffffff; stroke: #c7cbd9; stroke-width: 1.5; }
-  .node-task:hover rect { stroke: var(--accent); filter: drop-shadow(0 4px 8px rgba(79,70,229,.18)); cursor: pointer; }
-  .node-task text { font-family: inherit; font-size: 12px; fill: var(--ink); }
-  .node-task .num { font-weight: 700; fill: var(--accent); }
-  .node-task .sys { fill: var(--ink-3); font-size: 10.5px; }
-  .node-task .badge-comments { fill: var(--bad); }
-  .node-task .badge-text { fill: white; font-weight: 700; font-size: 10px; }
+  body:not(.admin-mode) .djs-palette,
+  body:not(.admin-mode) .djs-context-pad-parent,
+  body:not(.admin-mode) .djs-direct-editing-parent {
+    display: none !important;
+  }
+  body:not(.admin-mode) .djs-element { cursor: pointer !important; }
 
-  .node-gw polygon { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.5; }
-  .node-gw text { font-family: inherit; font-size: 10.5px; fill: var(--ink); }
-
-  .node-event circle { fill: #ecfdf5; stroke: #16a34a; stroke-width: 2; }
-  .node-event.end circle { fill: #fef2f2; stroke: #ef4444; }
-  .node-event text { font-family: inherit; font-size: 11px; fill: var(--ink-2); }
-
-  .edge { fill: none; stroke: #9aa0b4; stroke-width: 1.4; marker-end: url(#arrow); }
-  .edge.label { font-size: 10.5px; fill: var(--ink-3); }
-
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-3); margin-top: 14px; }
-  .legend .item { display: inline-flex; align-items: center; gap: 6px; }
-  .legend .swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #c7cbd9; }
-  .legend .swatch.task { background: white; }
-  .legend .swatch.gw { background: #fff7ed; border-color: #f59e0b; transform: rotate(45deg); border-radius: 0; }
-  .legend .swatch.start { background: #ecfdf5; border-color: #16a34a; border-radius: 999px; }
-  .legend .swatch.end { background: #fef2f2; border-color: #ef4444; border-radius: 999px; }
+  .bpmn-badge {
+    width: 22px; height: 22px;
+    background: var(--bad);
+    color: white;
+    border-radius: 999px;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 11px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.18);
+    pointer-events: none;
+  }
 
   /* Step cards */
   .step-list { display: flex; flex-direction: column; gap: 16px; }
-  .step-card {
-    background: var(--panel); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 18px 20px;
-    scroll-margin-top: 80px;
-    transition: box-shadow .2s ease, border-color .2s ease;
-  }
+  .step-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; scroll-margin-top: 80px; transition: box-shadow .2s ease, border-color .2s ease; }
   .step-card.highlighted { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-2); }
   .step-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 6px; }
-  .step-num {
-    flex: 0 0 auto;
-    width: 36px; height: 36px; border-radius: 10px;
-    background: var(--accent-2); color: var(--accent);
-    display: grid; place-items: center;
-    font-weight: 700; font-size: 16px;
-  }
+  .step-num { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-2); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
   .step-title { font-size: 17px; font-weight: 600; line-height: 1.35; }
   .step-meta { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
-  .sys-tag {
-    display: inline-flex; align-items: center;
-    padding: 2px 8px; border-radius: 6px;
-    background: var(--accent-2); color: var(--accent);
-    font-size: 11px; font-weight: 600; margin-right: 6px;
+  .step-owner {
+    margin-top: 8px;
+    font-size: 13.5px; color: var(--ink-2);
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 8px;
+    background: #f0f9ff; border: 1px solid #e0f2fe;
   }
+  .step-owner strong { color: #0c4a6e; font-weight: 600; }
+  .step-owner.empty { background: #fafbff; border-color: var(--line); color: var(--ink-3); }
+  .sys-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; background: var(--accent-2); color: var(--accent); font-size: 11px; font-weight: 600; margin-right: 6px; }
   .sys-tag.edo { background: #fee2e2; color: #b91c1c; }
   .sys-tag.erp { background: #dbeafe; color: #1e40af; }
   .sys-tag.acc { background: #fef3c7; color: #92400e; }
-
-  .step-actions {
-    display: flex; gap: 6px; margin-left: auto;
-  }
-
-  .step-questions {
-    margin-top: 12px;
-    padding: 12px 14px;
-    background: #fafbff;
-    border: 1px dashed var(--line);
-    border-radius: 10px;
-    font-size: 13.5px; color: var(--ink-2);
-  }
+  .step-actions { display: flex; gap: 6px; margin-left: auto; }
+  .step-questions { margin-top: 12px; padding: 12px 14px; background: #fafbff; border: 1px dashed var(--line); border-radius: 10px; font-size: 13.5px; color: var(--ink-2); }
   .step-questions strong { color: var(--ink); }
   .step-questions ul { margin: 6px 0 0; padding-left: 18px; }
   .step-questions li { margin: 2px 0; }
-
-  /* Edit mode */
   .step-edit { display: grid; gap: 10px; margin-top: 10px; }
   .step-edit label { font-size: 12px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-  .step-edit input, .step-edit textarea {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
-    font-family: inherit; font-size: 14px;
-  }
+  .step-edit input, .step-edit textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-family: inherit; font-size: 14px; }
   .step-edit textarea { min-height: 110px; resize: vertical; }
   .edit-actions { display: flex; gap: 8px; }
 
-  /* Comments */
   .comments { margin-top: 14px; }
   .comments-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
   .comments-head .count { font-size: 12px; color: var(--ink-3); }
@@ -252,24 +214,13 @@
   .comment-body { font-size: 14px; color: var(--ink); white-space: pre-wrap; word-wrap: break-word; }
   .comment-del { background: none; border: none; color: var(--ink-3); cursor: pointer; font-size: 12px; padding: 0; }
   .comment-del:hover { color: var(--bad); }
-
   .comment-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
-  textarea, input[type=text], input[type=url] {
-    width: 100%; padding: 10px 12px;
-    border: 1px solid var(--line); border-radius: 10px;
-    font-family: inherit; font-size: 14px; line-height: 1.5;
-    background: white;
-  }
+  textarea, input[type=text], input[type=url] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-family: inherit; font-size: 14px; line-height: 1.5; background: white; }
   textarea { min-height: 64px; resize: vertical; }
   textarea:focus, input:focus { outline: 2px solid var(--accent-2); border-color: var(--accent); }
   .form-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
-  .btn {
-    appearance: none; border: none; cursor: pointer;
-    font-family: inherit; font-size: 14px; font-weight: 600;
-    padding: 8px 14px; border-radius: 8px;
-    transition: background .15s ease, transform .05s ease;
-  }
+  .btn { appearance: none; border: none; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 8px; transition: background .15s ease, transform .05s ease; }
   .btn:active { transform: translateY(1px); }
   .btn-primary { background: var(--accent); color: white; }
   .btn-primary:hover { background: #4338ca; }
@@ -281,51 +232,23 @@
   .btn-danger:hover { background: #fee2e2; }
   .btn-small { padding: 5px 10px; font-size: 12px; }
 
-  /* Admin section */
-  .admin-panel {
-    background: #fdf2f8;
-    border: 1px solid #fbcfe8;
-    border-radius: var(--radius);
-    padding: 16px 18px;
-    margin-bottom: 20px;
-  }
+  .admin-panel { background: #fdf2f8; border: 1px solid #fbcfe8; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; }
   .admin-panel h3 { color: #9d174d; margin-bottom: 6px; }
   .admin-panel .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-  .add-step-card {
-    border: 2px dashed #fbcfe8;
-    border-radius: var(--radius);
-    padding: 16px;
-    text-align: center;
-    background: #fff;
-    color: #be185d;
-    cursor: pointer;
-    font-weight: 600;
-    transition: background .15s ease;
-  }
+  .add-step-card { border: 2px dashed #fbcfe8; border-radius: var(--radius); padding: 16px; text-align: center; background: #fff; color: #be185d; cursor: pointer; font-weight: 600; transition: background .15s ease; }
   .add-step-card:hover { background: #fdf2f8; }
 
-  /* Footer */
   footer.bottom { padding: 28px 0 60px; color: var(--ink-3); font-size: 13px; }
   .footer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
   .muted { color: var(--ink-3); font-size: 13px; }
 
-  .toast {
-    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
-    background: var(--ink); color: white;
-    padding: 10px 16px; border-radius: 8px;
-    font-size: 13px; box-shadow: var(--shadow);
-    opacity: 0; pointer-events: none;
-    transition: opacity .2s ease, transform .2s ease;
-    z-index: 100;
-    max-width: 90vw;
-  }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 100; max-width: 90vw; }
   .toast.show { opacity: 1; transform: translate(-50%, -4px); }
   .toast.error { background: var(--bad); }
 
   @media (max-width: 720px) {
     h1 { font-size: 26px; }
-    .step-head { flex-wrap: wrap; }
+    #bpmn-canvas { height: 480px; }
   }
 </style>
 </head>
@@ -335,38 +258,32 @@
   <div class="wrap top-row">
     <div class="brand">
       <div class="brand-mark">П</div>
-      <div>Продажи · согласование процесса</div>
+      <div>Согласование бизнес-процессов</div>
     </div>
     <div class="top-right">
       <span class="sync-status" id="sync-status" title="Статус подключения к Google Sheets">
-        <span class="dot"></span>
-        <span class="lbl">офлайн</span>
+        <span class="dot"></span><span class="lbl">офлайн</span>
       </span>
       <span id="admin-chip" class="admin-chip" style="display:none;">режим админа</span>
-      <div class="user-pick">
-        <label for="user">Вы:</label>
-        <select id="user"></select>
-      </div>
+      <div class="user-pick"><label for="user">Вы:</label><select id="user"></select></div>
     </div>
   </div>
 </header>
 
 <main class="wrap">
 
-  <!-- HERO -->
   <section class="hero">
-    <h1>Согласовываем процесс «Продажи»</h1>
+    <h1>Согласовываем бизнес-процессы</h1>
     <p class="lead">
       Это рабочее пространство для обработки предложений и желаний отдела продаж
       и коммерческого отдела. Цель — собрать замечания, разногласия и предложения
       по каждому шагу будущего процесса, чтобы зафиксировать единую версию TO-BE
       перед автоматизацией.
     </p>
-
     <div class="meta-grid">
       <div class="meta">
         <div class="k">Цель</div>
-        <div class="v">Утвердить сам процесс «Продажи» и определить все «хотелки» отдела продаж и коммерческого отдела.</div>
+        <div class="v">Утвердить сами процессы и определить все желания и требования отдела продаж и коммерческого отдела.</div>
       </div>
       <div class="meta">
         <div class="k">Что собираем</div>
@@ -383,261 +300,62 @@
     </div>
   </section>
 
-  <!-- INSTRUCTIONS -->
   <section id="instructions">
     <h2>Как пользоваться страницей</h2>
     <div class="steps-howto">
-      <div class="howto-card">
-        <div class="howto-num">1</div>
-        <h3>Выберите себя в списке</h3>
-        <p>Селектор справа сверху. Комментарии помечаются цветом — видно, кто что написал.</p>
-      </div>
-      <div class="howto-card">
-        <div class="howto-num">2</div>
-        <h3>Изучите схему</h3>
-        <p>На диаграмме ниже — текущая версия процесса. Кликните по блоку, чтобы перейти к его карточке.</p>
-      </div>
-      <div class="howto-card">
-        <div class="howto-num">3</div>
-        <h3>Ответьте на вопросы шага</h3>
-        <p>В каждой карточке — вопросы по конкретному шагу. Пишите комментарии в поле под вопросами.</p>
-      </div>
-      <div class="howto-card">
-        <div class="howto-num">4</div>
-        <h3>Видите чужие комментарии</h3>
-        <p>Когда подключён Google Sheets как бэкенд — все видят комментарии друг друга. Обновление каждые 15 секунд.</p>
+      <div class="howto-card"><div class="howto-num">1</div><h3>Выберите себя</h3><p>Селектор справа сверху. Комментарии помечаются цветом.</p></div>
+      <div class="howto-card"><div class="howto-num">2</div><h3>Выберите процесс</h3><p>Вкладки ниже — переключайтесь между бизнес-процессами. У каждого свои схема и карточки.</p></div>
+      <div class="howto-card"><div class="howto-num">3</div><h3>Изучите схему и шаги</h3><p>Кликните по блоку на схеме, чтобы перейти к его карточке. Ответьте на вопросы шага.</p></div>
+      <div class="howto-card"><div class="howto-num">4</div><h3>Видите чужие комментарии</h3><p>При подключённом Google Sheets все видят комментарии друг друга. Обновление каждые 15 секунд.</p></div>
+    </div>
+  </section>
+
+  <section id="process-area">
+    <h2>Бизнес-процесс</h2>
+    <nav class="process-tabs" id="process-tabs"></nav>
+
+    <div style="margin-top: 22px;">
+      <p class="diagram-hint" id="diagram-hint-default" style="display:none;">
+        Кликните по любому блоку — откроется его карточка. Красная цифра — количество комментариев.
+      </p>
+      <p class="diagram-hint" id="diagram-hint-admin" style="display:none;">
+        Режим админа: используйте палитру слева для добавления элементов BPMN. Добавляете задачу в схеме — карточка появляется автоматически. Удаляете — карточка исчезает. Двойной клик по задаче — изменить название.
+      </p>
+
+      <div class="diagram-frame">
+        <div class="bpmn-toolbar">
+          <button class="btn btn-outline btn-small" id="btn-zoom-fit">К размеру окна</button>
+          <button class="btn btn-outline btn-small" id="btn-zoom-in">+</button>
+          <button class="btn btn-outline btn-small" id="btn-zoom-out">−</button>
+          <span class="muted" id="bpmn-status" style="margin-left: 6px;"></span>
+          <div class="right">
+            <button class="btn btn-outline btn-small" id="btn-export-bpmn">Скачать .bpmn</button>
+            <button class="btn btn-outline btn-small" id="btn-import-bpmn">Загрузить .bpmn…</button>
+            <input type="file" id="import-bpmn-file" accept=".bpmn,.xml" hidden />
+            <button class="btn btn-danger btn-small" id="btn-reset-bpmn" style="display:none;">Сбросить схему</button>
+          </div>
+        </div>
+        <div id="bpmn-canvas"></div>
       </div>
     </div>
   </section>
 
-  <!-- DIAGRAM -->
-  <section id="diagram">
-    <h2>Схема процесса</h2>
-    <p class="diagram-hint">
-      Кликните по любому блоку — откроется его карточка. Цифра возле блока — количество комментариев.
-    </p>
-
-    <div class="diagram-frame">
-      <svg class="flow" viewBox="0 0 1900 520" xmlns="http://www.w3.org/2000/svg" id="flow-svg">
-        <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
-            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa0b4"/>
-          </marker>
-        </defs>
-
-        <g class="node-event" transform="translate(20,75)">
-          <circle cx="22" cy="22" r="22"/>
-          <text x="22" y="65" text-anchor="middle">Обращение</text>
-        </g>
-
-        <g class="node-task" data-step="1" transform="translate(95,55)">
-          <rect width="155" height="80" rx="10"/>
-          <text class="num" x="10" y="20">1</text>
-          <text x="78" y="42" text-anchor="middle">Обработать входящий</text>
-          <text x="78" y="58" text-anchor="middle">запрос лида</text>
-          <text class="sys" x="78" y="72" text-anchor="middle">Битрикс24</text>
-        </g>
-
-        <g class="node-gw" transform="translate(275,75)">
-          <polygon points="22,0 44,22 22,44 0,22"/>
-          <text x="22" y="60" text-anchor="middle">лид новый?</text>
-        </g>
-
-        <g class="node-task" data-step="2" transform="translate(340,5)">
-          <rect width="155" height="65" rx="10"/>
-          <text class="num" x="10" y="20">2</text>
-          <text x="78" y="36" text-anchor="middle">Сформировать</text>
-          <text x="78" y="52" text-anchor="middle">карточку лида</text>
-        </g>
-
-        <g class="node-task" data-step="3" transform="translate(340,140)">
-          <rect width="155" height="65" rx="10"/>
-          <text class="num" x="10" y="20">3</text>
-          <text x="78" y="36" text-anchor="middle">Обновить</text>
-          <text x="78" y="52" text-anchor="middle">карточку лида</text>
-        </g>
-
-        <g class="node-task" data-step="4" transform="translate(525,55)">
-          <rect width="155" height="80" rx="10"/>
-          <text class="num" x="10" y="20">4</text>
-          <text x="78" y="42" text-anchor="middle">Обработать</text>
-          <text x="78" y="58" text-anchor="middle">потребности лида</text>
-          <text class="sys" x="78" y="72" text-anchor="middle">Опросный лист</text>
-        </g>
-
-        <g class="node-task" data-step="5" transform="translate(705,55)">
-          <rect width="160" height="80" rx="10"/>
-          <text class="num" x="10" y="20">5</text>
-          <text x="80" y="38" text-anchor="middle">Внести информацию</text>
-          <text x="80" y="54" text-anchor="middle">в карточку лида</text>
-          <text class="sys" x="80" y="72" text-anchor="middle">Битрикс24</text>
-        </g>
-
-        <g class="node-gw" transform="translate(890,75)">
-          <polygon points="22,0 44,22 22,44 0,22"/>
-          <text x="22" y="-2" text-anchor="middle">резерв?</text>
-        </g>
-
-        <g class="node-task" data-step="6" transform="translate(955,55)">
-          <rect width="165" height="80" rx="10"/>
-          <text class="num" x="10" y="20">6</text>
-          <text x="82" y="38" text-anchor="middle">Подготовить, согласовать</text>
-          <text x="82" y="54" text-anchor="middle">и отправить КП</text>
-          <text class="sys" x="82" y="72" text-anchor="middle">Битрикс24</text>
-        </g>
-
-        <g class="node-gw" transform="translate(1145,75)">
-          <polygon points="22,0 44,22 22,44 0,22"/>
-          <text x="22" y="60" text-anchor="middle">правки?</text>
-        </g>
-
-        <g class="node-task" data-step="7" transform="translate(1210,55)">
-          <rect width="155" height="80" rx="10"/>
-          <text class="num" x="10" y="20">7</text>
-          <text x="78" y="42" text-anchor="middle">Определить</text>
-          <text x="78" y="58" text-anchor="middle">тип сделки</text>
-        </g>
-
-        <g class="node-task" data-step="8" transform="translate(1395,40)">
-          <rect width="195" height="110" rx="10" stroke-dasharray="6 4"/>
-          <text class="num" x="10" y="22">8</text>
-          <text x="98" y="50" text-anchor="middle">Заключение</text>
-          <text x="98" y="66" text-anchor="middle">договорных отношений</text>
-          <text class="sys" x="98" y="84" text-anchor="middle">Счёт · Договор · Заявка</text>
-          <text class="sys" x="98" y="98" text-anchor="middle">Спецификация · Битрикс24 · ЭДО</text>
-        </g>
-
-        <path class="edge" d="M 64,97 L 95,95"/>
-        <path class="edge" d="M 250,95 L 275,97"/>
-        <path class="edge" d="M 319,80 C 325,40 325,40 340,38"/>
-        <path class="edge" d="M 319,114 C 325,172 325,172 340,172"/>
-        <text class="edge label" x="328" y="55">да</text>
-        <text class="edge label" x="328" y="160">нет</text>
-        <path class="edge" d="M 495,38 C 510,38 510,90 525,90"/>
-        <path class="edge" d="M 495,172 C 510,172 510,100 525,100"/>
-        <path class="edge" d="M 685,95 L 705,95"/>
-        <path class="edge" d="M 865,95 L 890,97"/>
-        <path class="edge" d="M 934,97 L 955,95"/>
-        <text class="edge label" x="940" y="92">нет</text>
-        <path class="edge" d="M 1120,95 L 1145,97"/>
-        <path class="edge" d="M 1189,97 L 1210,95"/>
-        <text class="edge label" x="1195" y="92">нет</text>
-        <path class="edge" d="M 1167,75 C 1167,20 1037,20 1037,55" stroke-dasharray="4 4"/>
-        <text class="edge label" x="1080" y="20">да (правки)</text>
-        <path class="edge" d="M 1365,95 L 1395,95"/>
-
-        <path class="edge" d="M 1590,95 C 1700,95 1700,290 60,290 C 50,290 50,295 60,300"/>
-
-        <g class="node-task" data-step="9" transform="translate(60,260)">
-          <rect width="170" height="80" rx="10"/>
-          <text class="num" x="10" y="20">9</text>
-          <text x="85" y="38" text-anchor="middle">Проверка наличия</text>
-          <text x="85" y="54" text-anchor="middle">готовой продукции</text>
-          <text class="sys" x="85" y="72" text-anchor="middle">1С:ERP · отчёт по остаткам</text>
-        </g>
-
-        <g class="node-task" data-step="10" transform="translate(260,260)">
-          <rect width="200" height="80" rx="10"/>
-          <text class="num" x="10" y="20">10</text>
-          <text x="100" y="36" text-anchor="middle">Создать сделку:</text>
-          <text x="100" y="52" text-anchor="middle">спецификация, реквизиты, договор</text>
-          <text class="sys" x="100" y="72" text-anchor="middle">1С:ERP · Битрикс24</text>
-        </g>
-
-        <g class="node-task" data-step="11" transform="translate(490,260)">
-          <rect width="185" height="80" rx="10"/>
-          <text class="num" x="10" y="20">11</text>
-          <text x="92" y="38" text-anchor="middle">Контроль сроков оплаты</text>
-          <text x="92" y="54" text-anchor="middle">перед отгрузкой</text>
-          <text class="sys" x="92" y="72" text-anchor="middle">1С:ERP · Бухгалтерия</text>
-        </g>
-
-        <g class="node-task" data-step="12" transform="translate(705,260)">
-          <rect width="185" height="80" rx="10"/>
-          <text class="num" x="10" y="20">12</text>
-          <text x="92" y="38" text-anchor="middle">Согласование сроков</text>
-          <text x="92" y="54" text-anchor="middle">отгрузки с покупателем</text>
-          <text class="sys" x="92" y="72" text-anchor="middle">Битрикс24</text>
-        </g>
-
-        <g class="node-task" data-step="13" transform="translate(920,260)">
-          <rect width="185" height="80" rx="10"/>
-          <text class="num" x="10" y="20">13</text>
-          <text x="92" y="38" text-anchor="middle">Внесение даты</text>
-          <text x="92" y="54" text-anchor="middle">отгрузки в сделку</text>
-          <text class="sys" x="92" y="72" text-anchor="middle">1С:ERP · Битрикс24</text>
-        </g>
-
-        <g class="node-task" data-step="14" transform="translate(1135,260)">
-          <rect width="175" height="80" rx="10"/>
-          <text class="num" x="10" y="20">14</text>
-          <text x="87" y="38" text-anchor="middle">Контроль</text>
-          <text x="87" y="54" text-anchor="middle">готовности заказа</text>
-          <text class="sys" x="87" y="72" text-anchor="middle">1С:ERP · статус «Заказ»</text>
-        </g>
-
-        <g class="node-gw" transform="translate(1340,278)">
-          <polygon points="22,0 44,22 22,44 0,22"/>
-          <text x="22" y="62" text-anchor="middle">принят?</text>
-        </g>
-
-        <g class="node-task" data-step="15" transform="translate(1405,360)">
-          <rect width="175" height="65" rx="10"/>
-          <text class="num" x="10" y="20">15</text>
-          <text x="87" y="36" text-anchor="middle">Оформить</text>
-          <text x="87" y="52" text-anchor="middle">возврат</text>
-        </g>
-
-        <g class="node-event end" transform="translate(1620,278)">
-          <circle cx="22" cy="22" r="22"/>
-          <text x="22" y="65" text-anchor="middle">Заказ закрыт</text>
-        </g>
-
-        <path class="edge" d="M 230,300 L 260,300"/>
-        <path class="edge" d="M 460,300 L 490,300"/>
-        <path class="edge" d="M 675,300 L 705,300"/>
-        <path class="edge" d="M 890,300 L 920,300"/>
-        <path class="edge" d="M 1105,300 L 1135,300"/>
-        <path class="edge" d="M 1310,300 L 1340,300"/>
-        <path class="edge" d="M 1384,300 L 1620,300"/>
-        <text class="edge label" x="1450" y="294">да</text>
-        <path class="edge" d="M 1362,322 C 1362,360 1390,392 1405,392"/>
-        <text class="edge label" x="1340" y="350">нет</text>
-        <path class="edge" d="M 1580,392 C 1640,392 1644,322 1640,322"/>
-      </svg>
-
-      <div class="legend">
-        <span class="item"><span class="swatch start"></span>Начало</span>
-        <span class="item"><span class="swatch task"></span>Задача</span>
-        <span class="item"><span class="swatch gw"></span>Развилка</span>
-        <span class="item"><span class="swatch end"></span>Конец</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- STEPS -->
   <section id="steps">
     <h2>Карточки шагов · комментарии</h2>
-    <p class="muted">У каждого шага — вопросы для обсуждения и поле для комментариев. Не обязательно отвечать на все вопросы — пишите то, что считаете важным.</p>
+    <p class="muted">У каждого шага — поле «Ответственный», вопросы для обсуждения и комментарии. Карточки автоматически синхронизированы со схемой выше.</p>
 
-    <!-- Admin panel (visible only for Алиса) -->
     <div class="admin-panel" id="admin-panel" style="display:none;">
       <h3>Режим админа</h3>
-      <p style="color:#9d174d; margin-bottom: 10px;">Алиса может редактировать названия шагов, системы и вопросы, добавлять и удалять шаги. Изменения сохраняются в Google Sheets и видны всем.</p>
+      <p style="color:#9d174d; margin-bottom: 10px;">Карточки автоматически следуют за схемой BPMN: добавили задачу в схеме — появилась карточка; удалили — исчезла. Здесь можно дополнить карточку: ответственный, системы, вопросы.</p>
       <div class="row">
-        <button class="btn btn-outline btn-small" id="btn-reset-steps">Сбросить шаги к исходным</button>
-        <span class="muted">Схема сверху не пересчитывается автоматически — это справочная иллюстрация.</span>
+        <button class="btn btn-outline btn-small" id="btn-reset-steps">Сбросить шаги текущего процесса к исходным</button>
       </div>
     </div>
 
-    <div class="step-list" id="step-list"><!-- generated by JS --></div>
-
-    <!-- Add new step (admin only) -->
-    <div class="add-step-card" id="add-step-card" style="display:none;">+ Добавить новый шаг</div>
+    <div class="step-list" id="step-list"></div>
+    <div class="add-step-card" id="add-step-card" style="display:none;">+ Добавить новый шаг (создаст задачу в BPMN и карточку)</div>
   </section>
 
-  <!-- FOOTER -->
   <footer class="bottom">
     <h2 style="font-size: 18px; margin-bottom: 14px;">Бэкап и обмен</h2>
     <div class="footer-actions">
@@ -650,24 +368,17 @@
     <details style="background: white; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 18px;">
       <summary style="cursor: pointer; font-weight: 600; color: var(--ink);">Настройка Google Sheets как бэкенда</summary>
       <div style="margin-top: 10px;">
-        <p>Чтобы все стейкхолдеры видели комментарии друг друга в реальном времени, нужно подключить Google Sheets через Apps Script.</p>
-        <ol style="margin: 6px 0 10px 18px; color: var(--ink-2);">
-          <li>Откройте файл <code>BACKEND_SETUP.md</code> в этой же папке и следуйте инструкции (5 минут).</li>
-          <li>После деплоя Apps Script — скопируйте полученный URL.</li>
-          <li>Вставьте URL ниже и нажмите «Сохранить».</li>
-        </ol>
+        <p>Подключение в файле <code>BACKEND_SETUP.md</code>. После деплоя вставьте URL ниже.</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <input type="url" id="backend-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width: 320px;">
           <button class="btn btn-primary" id="btn-save-backend">Сохранить URL</button>
           <button class="btn btn-ghost" id="btn-clear-backend">Сбросить</button>
         </div>
-        <p class="muted" style="margin-top: 10px;">URL хранится в вашем браузере. Чтобы все пользователи использовали один и тот же бэкенд, можно прописать URL в строке адреса: <code>index.html?backend=URL</code> и разослать эту ссылку команде.</p>
+        <p class="muted" style="margin-top: 10px;">Можно вшить URL в ссылку: <code>index.html?backend=URL</code>.</p>
       </div>
     </details>
 
-    <div class="muted">
-      Без подключённого бэкенда комментарии хранятся только локально (localStorage) — ими можно обменяться через экспорт/импорт JSON.
-    </div>
+    <div class="muted">Без бэкенда данные хранятся локально (localStorage). Обмен — через экспорт/импорт JSON.</div>
   </footer>
 
 </main>
@@ -687,166 +398,351 @@ const USERS = [
 ];
 const ADMIN_USER = "Алиса";
 
-const STORAGE_USER     = "sales_user_v2";
-const STORAGE_COMMENTS = "sales_comments_v2";
-const STORAGE_STEPS    = "sales_steps_v2";
-const STORAGE_BACKEND  = "sales_backend_url_v2";
+const STORAGE_USER     = "bp_user_v4";
+const STORAGE_BACKEND  = "bp_backend_url_v4";
+const STORAGE_DATA     = "bp_data_v4";       // { processes, activeProcessId, comments }
 
-// Backend URL: read from ?backend= URL param first, else from localStorage
+const POLL_INTERVAL = 15000;
+
+const TASK_TYPES = new Set([
+  "bpmn:Task", "bpmn:UserTask", "bpmn:ServiceTask", "bpmn:ManualTask",
+  "bpmn:ScriptTask", "bpmn:SendTask", "bpmn:ReceiveTask",
+  "bpmn:BusinessRuleTask", "bpmn:CallActivity", "bpmn:SubProcess"
+]);
+function isTaskish(type) { return TASK_TYPES.has(type); }
+
 function getBackendUrl() {
   const urlParam = new URLSearchParams(location.search).get("backend");
   if (urlParam) return urlParam;
   return localStorage.getItem(STORAGE_BACKEND) || "";
 }
 
-const POLL_INTERVAL = 15000; // 15s
+/* =========================================================
+   DEFAULT BPMN: процесс «Продажи»
+   ========================================================= */
+const DEFAULT_BPMN_SALES = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Sales" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Sales" isExecutable="false">
+    <bpmn:startEvent id="StartEvent_1" name="Обращение">
+      <bpmn:outgoing>Flow_S1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_1" name="Обработать входящий запрос лида">
+      <bpmn:incoming>Flow_S1</bpmn:incoming>
+      <bpmn:outgoing>Flow_1A</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_New" name="Лид новый?">
+      <bpmn:incoming>Flow_1A</bpmn:incoming>
+      <bpmn:outgoing>Flow_A2</bpmn:outgoing>
+      <bpmn:outgoing>Flow_A3</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_2" name="Сформировать карточку лида">
+      <bpmn:incoming>Flow_A2</bpmn:incoming>
+      <bpmn:outgoing>Flow_2M</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_3" name="Обновить карточку лида">
+      <bpmn:incoming>Flow_A3</bpmn:incoming>
+      <bpmn:outgoing>Flow_3M</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Merge">
+      <bpmn:incoming>Flow_2M</bpmn:incoming>
+      <bpmn:incoming>Flow_3M</bpmn:incoming>
+      <bpmn:outgoing>Flow_M4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_4" name="Обработать потребности лида">
+      <bpmn:incoming>Flow_M4</bpmn:incoming>
+      <bpmn:outgoing>Flow_45</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_5" name="Внести информацию в карточку лида">
+      <bpmn:incoming>Flow_45</bpmn:incoming>
+      <bpmn:outgoing>Flow_5B</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Reserve" name="Требуется резерв?">
+      <bpmn:incoming>Flow_5B</bpmn:incoming>
+      <bpmn:outgoing>Flow_B6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_6" name="Подготовить, согласовать и отправить КП">
+      <bpmn:incoming>Flow_B6</bpmn:incoming>
+      <bpmn:incoming>Flow_CBack</bpmn:incoming>
+      <bpmn:outgoing>Flow_6C</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Revisions" name="Получены правки?">
+      <bpmn:incoming>Flow_6C</bpmn:incoming>
+      <bpmn:outgoing>Flow_CBack</bpmn:outgoing>
+      <bpmn:outgoing>Flow_C7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_7" name="Определить тип сделки">
+      <bpmn:incoming>Flow_C7</bpmn:incoming>
+      <bpmn:outgoing>Flow_78</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:subProcess id="Task_8" name="Заключение договорных отношений">
+      <bpmn:incoming>Flow_78</bpmn:incoming>
+      <bpmn:outgoing>Flow_89</bpmn:outgoing>
+    </bpmn:subProcess>
+    <bpmn:task id="Task_9" name="Проверка наличия готовой продукции">
+      <bpmn:incoming>Flow_89</bpmn:incoming>
+      <bpmn:outgoing>Flow_910</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_10" name="Создать сделку: спецификация, реквизиты, договор">
+      <bpmn:incoming>Flow_910</bpmn:incoming>
+      <bpmn:outgoing>Flow_1011</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_11" name="Контроль сроков оплаты от покупателя перед отгрузкой">
+      <bpmn:incoming>Flow_1011</bpmn:incoming>
+      <bpmn:outgoing>Flow_1112</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_12" name="Согласование сроков отгрузки с покупателем">
+      <bpmn:incoming>Flow_1112</bpmn:incoming>
+      <bpmn:outgoing>Flow_1213</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_13" name="Внесение информации о дате отгрузки в сделку">
+      <bpmn:incoming>Flow_1213</bpmn:incoming>
+      <bpmn:outgoing>Flow_1314</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_14" name="Контроль готовности заказа">
+      <bpmn:incoming>Flow_1314</bpmn:incoming>
+      <bpmn:outgoing>Flow_14D</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Accepted" name="Товар принят?">
+      <bpmn:incoming>Flow_14D</bpmn:incoming>
+      <bpmn:outgoing>Flow_DE</bpmn:outgoing>
+      <bpmn:outgoing>Flow_D15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_15" name="Оформить возврат">
+      <bpmn:incoming>Flow_D15</bpmn:incoming>
+      <bpmn:outgoing>Flow_15E</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="EndEvent_1" name="Заказ закрыт">
+      <bpmn:incoming>Flow_DE</bpmn:incoming>
+      <bpmn:incoming>Flow_15E</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_S1" sourceRef="StartEvent_1" targetRef="Task_1" />
+    <bpmn:sequenceFlow id="Flow_1A" sourceRef="Task_1" targetRef="Gateway_New" />
+    <bpmn:sequenceFlow id="Flow_A2" name="да" sourceRef="Gateway_New" targetRef="Task_2" />
+    <bpmn:sequenceFlow id="Flow_A3" name="нет" sourceRef="Gateway_New" targetRef="Task_3" />
+    <bpmn:sequenceFlow id="Flow_2M" sourceRef="Task_2" targetRef="Gateway_Merge" />
+    <bpmn:sequenceFlow id="Flow_3M" sourceRef="Task_3" targetRef="Gateway_Merge" />
+    <bpmn:sequenceFlow id="Flow_M4" sourceRef="Gateway_Merge" targetRef="Task_4" />
+    <bpmn:sequenceFlow id="Flow_45" sourceRef="Task_4" targetRef="Task_5" />
+    <bpmn:sequenceFlow id="Flow_5B" sourceRef="Task_5" targetRef="Gateway_Reserve" />
+    <bpmn:sequenceFlow id="Flow_B6" name="нет" sourceRef="Gateway_Reserve" targetRef="Task_6" />
+    <bpmn:sequenceFlow id="Flow_6C" sourceRef="Task_6" targetRef="Gateway_Revisions" />
+    <bpmn:sequenceFlow id="Flow_CBack" name="да" sourceRef="Gateway_Revisions" targetRef="Task_6" />
+    <bpmn:sequenceFlow id="Flow_C7" name="нет" sourceRef="Gateway_Revisions" targetRef="Task_7" />
+    <bpmn:sequenceFlow id="Flow_78" sourceRef="Task_7" targetRef="Task_8" />
+    <bpmn:sequenceFlow id="Flow_89" sourceRef="Task_8" targetRef="Task_9" />
+    <bpmn:sequenceFlow id="Flow_910" sourceRef="Task_9" targetRef="Task_10" />
+    <bpmn:sequenceFlow id="Flow_1011" sourceRef="Task_10" targetRef="Task_11" />
+    <bpmn:sequenceFlow id="Flow_1112" sourceRef="Task_11" targetRef="Task_12" />
+    <bpmn:sequenceFlow id="Flow_1213" sourceRef="Task_12" targetRef="Task_13" />
+    <bpmn:sequenceFlow id="Flow_1314" sourceRef="Task_13" targetRef="Task_14" />
+    <bpmn:sequenceFlow id="Flow_14D" sourceRef="Task_14" targetRef="Gateway_Accepted" />
+    <bpmn:sequenceFlow id="Flow_DE" name="да" sourceRef="Gateway_Accepted" targetRef="EndEvent_1" />
+    <bpmn:sequenceFlow id="Flow_D15" name="нет" sourceRef="Gateway_Accepted" targetRef="Task_15" />
+    <bpmn:sequenceFlow id="Flow_15E" sourceRef="Task_15" targetRef="EndEvent_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_Sales">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1"><dc:Bounds x="152" y="202" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="142" y="245" width="58" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1"><dc:Bounds x="230" y="180" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_New_di" bpmnElement="Gateway_New" isMarkerVisible="true"><dc:Bounds x="395" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="385" y="258" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2"><dc:Bounds x="490" y="80" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_3_di" bpmnElement="Task_3"><dc:Bounds x="490" y="290" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Merge_di" bpmnElement="Gateway_Merge" isMarkerVisible="true"><dc:Bounds x="665" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_4_di" bpmnElement="Task_4"><dc:Bounds x="760" y="180" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_5_di" bpmnElement="Task_5"><dc:Bounds x="930" y="180" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Reserve_di" bpmnElement="Gateway_Reserve" isMarkerVisible="true"><dc:Bounds x="1120" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1100" y="258" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_6_di" bpmnElement="Task_6"><dc:Bounds x="1210" y="180" width="160" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Revisions_di" bpmnElement="Gateway_Revisions" isMarkerVisible="true"><dc:Bounds x="1410" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1390" y="258" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_7_di" bpmnElement="Task_7"><dc:Bounds x="1500" y="180" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_8_di" bpmnElement="Task_8" isExpanded="false"><dc:Bounds x="1670" y="180" width="180" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_9_di" bpmnElement="Task_9"><dc:Bounds x="1890" y="180" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_10_di" bpmnElement="Task_10"><dc:Bounds x="2080" y="180" width="180" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_11_di" bpmnElement="Task_11"><dc:Bounds x="2300" y="180" width="190" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_12_di" bpmnElement="Task_12"><dc:Bounds x="2530" y="180" width="190" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_13_di" bpmnElement="Task_13"><dc:Bounds x="2760" y="180" width="180" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_14_di" bpmnElement="Task_14"><dc:Bounds x="2980" y="180" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Accepted_di" bpmnElement="Gateway_Accepted" isMarkerVisible="true"><dc:Bounds x="3170" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="3150" y="258" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_15_di" bpmnElement="Task_15"><dc:Bounds x="3130" y="330" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1"><dc:Bounds x="3272" y="202" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="3258" y="245" width="66" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_S1_di" bpmnElement="Flow_S1"><di:waypoint x="188" y="220" /><di:waypoint x="230" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1A_di" bpmnElement="Flow_1A"><di:waypoint x="350" y="220" /><di:waypoint x="395" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A2_di" bpmnElement="Flow_A2"><di:waypoint x="420" y="195" /><di:waypoint x="420" y="120" /><di:waypoint x="490" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A3_di" bpmnElement="Flow_A3"><di:waypoint x="420" y="245" /><di:waypoint x="420" y="330" /><di:waypoint x="490" y="330" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2M_di" bpmnElement="Flow_2M"><di:waypoint x="620" y="120" /><di:waypoint x="690" y="120" /><di:waypoint x="690" y="195" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3M_di" bpmnElement="Flow_3M"><di:waypoint x="620" y="330" /><di:waypoint x="690" y="330" /><di:waypoint x="690" y="245" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_M4_di" bpmnElement="Flow_M4"><di:waypoint x="715" y="220" /><di:waypoint x="760" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_45_di" bpmnElement="Flow_45"><di:waypoint x="890" y="220" /><di:waypoint x="930" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5B_di" bpmnElement="Flow_5B"><di:waypoint x="1080" y="220" /><di:waypoint x="1120" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_B6_di" bpmnElement="Flow_B6"><di:waypoint x="1170" y="220" /><di:waypoint x="1210" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6C_di" bpmnElement="Flow_6C"><di:waypoint x="1370" y="220" /><di:waypoint x="1410" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_CBack_di" bpmnElement="Flow_CBack"><di:waypoint x="1435" y="195" /><di:waypoint x="1435" y="130" /><di:waypoint x="1290" y="130" /><di:waypoint x="1290" y="180" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_C7_di" bpmnElement="Flow_C7"><di:waypoint x="1460" y="220" /><di:waypoint x="1500" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_78_di" bpmnElement="Flow_78"><di:waypoint x="1630" y="220" /><di:waypoint x="1670" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_89_di" bpmnElement="Flow_89"><di:waypoint x="1850" y="220" /><di:waypoint x="1890" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_910_di" bpmnElement="Flow_910"><di:waypoint x="2040" y="220" /><di:waypoint x="2080" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1011_di" bpmnElement="Flow_1011"><di:waypoint x="2260" y="220" /><di:waypoint x="2300" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1112_di" bpmnElement="Flow_1112"><di:waypoint x="2490" y="220" /><di:waypoint x="2530" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1213_di" bpmnElement="Flow_1213"><di:waypoint x="2720" y="220" /><di:waypoint x="2760" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1314_di" bpmnElement="Flow_1314"><di:waypoint x="2940" y="220" /><di:waypoint x="2980" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14D_di" bpmnElement="Flow_14D"><di:waypoint x="3130" y="220" /><di:waypoint x="3170" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_DE_di" bpmnElement="Flow_DE"><di:waypoint x="3220" y="220" /><di:waypoint x="3272" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D15_di" bpmnElement="Flow_D15"><di:waypoint x="3195" y="245" /><di:waypoint x="3195" y="370" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15E_di" bpmnElement="Flow_15E"><di:waypoint x="3260" y="370" /><di:waypoint x="3320" y="370" /><di:waypoint x="3320" y="220" /><di:waypoint x="3308" y="220" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+/* Минимальный BPMN-шаблон для нового процесса */
+function freshBpmnXml(seed) {
+  const ts = (seed || Date.now()).toString(36);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_${ts}" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_${ts}" isExecutable="false">
+    <bpmn:startEvent id="StartEvent_${ts}" name="Старт" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_${ts}">
+    <bpmndi:BPMNPlane id="BPMNPlane_${ts}" bpmnElement="Process_${ts}">
+      <bpmndi:BPMNShape id="StartEvent_${ts}_di" bpmnElement="StartEvent_${ts}">
+        <dc:Bounds x="172" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+}
 
 /* =========================================================
-   ШАГИ ПО УМОЛЧАНИЮ
+   DEFAULT ШАГИ для процесса «Продажи»
    ========================================================= */
-const DEFAULT_STEPS = [
-  { id: 1,  title: "Обработать входящий запрос лида",
-    systems: ["Битрикс24"],
-    questions: [
-      "Все ли каналы (сайт, почта, телефон, мессенджеры, выставки) создают лид автоматически?",
-      "Какое SLA на первичный отклик после обращения?",
-      "Кто отвечает, если лид пришёл вне рабочего времени?",
-      "Что делать с лидами без контактных данных?"
-    ]
-  },
-  { id: 2, title: "Сформировать карточку лида",
-    systems: ["Битрикс24"],
-    questions: [
-      "Какие поля карточки обязательны при автозаведении?",
-      "Что подтягивается из CRM/email/телефонии автоматически, а что менеджер заполняет руками?",
-      "Кто получает уведомление о новом лиде?",
-      "Кто проверяет корректность данных в карточке?"
-    ]
-  },
-  { id: 3, title: "Обновить карточку лида",
-    systems: ["Битрикс24"],
-    questions: [
-      "По каким полям определяем дубль (телефон, email, ИНН, ФИО)?",
-      "Кто решает: обновлять существующую карточку или создать новую?",
-      "Сохраняется ли история изменений? Кто её просматривает?",
-      "Что делать при конфликте старых и новых данных?"
-    ]
-  },
-  { id: 4, title: "Обработать потребности лида",
-    systems: ["Опросный лист"],
-    questions: [
-      "Где сейчас живёт опросный лист — бумага, Битрикс24, Google-форма?",
-      "Какие вопросы обязательны, а какие — опциональны?",
-      "Что делать, если клиент не отвечает на часть вопросов?",
-      "Кто проверяет полноту заполнения перед следующим шагом?"
-    ]
-  },
-  { id: 5, title: "Внести информацию в карточку лида",
-    systems: ["Битрикс24"],
-    questions: [
-      "Какие данные из опросного листа попадают в карточку автоматически?",
-      "Можно ли работать с карточкой через мобильное приложение?",
-      "Какие данные критичны для следующего шага (КП)?",
-      "Кто проверяет качество заполнения?"
-    ]
-  },
-  { id: 6, title: "Подготовить, согласовать и отправить КП",
-    systems: ["Битрикс24"],
-    questions: [
-      "Есть ли шаблоны КП? Кто их обновляет и где они хранятся?",
-      "Какие КП требуют согласования с руководителем — все или часть?",
-      "Через какой канал отправляем КП (Email, ЭДО, мессенджер)?",
-      "Как фиксируем факт отправки и факт получения клиентом?",
-      "Как трекаем стадию «КП в работе у клиента»?"
-    ]
-  },
-  { id: 7, title: "Определить тип сделки",
-    systems: [],
-    questions: [
-      "Какие типы сделок у нас есть (новый/повторный/госконтракт/тендер/опт)?",
-      "Тип определяет менеджер или система автоматически?",
-      "От типа сделки зависят дальнейшие шаги — нужна явная развилка в процессе?",
-      "Кто пересматривает тип, если ситуация поменялась?"
-    ]
-  },
-  { id: 8, title: "Заключение договорных отношений (Счёт · Договор · Заявка · Спецификация)",
-    systems: ["Битрикс24","ЭДО"],
-    questions: [
-      "Все 4 документа формируются в Битрикс24 или часть в 1С:ERP?",
-      "Кто согласовывает договор: юрист, руководитель, финансы?",
-      "На каком этапе подключаем ЭДО?",
-      "Как трекаем подписание со стороны клиента?",
-      "Что делаем, если клиент тянет с подписанием?"
-    ]
-  },
-  { id: 9, title: "Проверка наличия готовой продукции",
-    systems: ["1С:ERP"],
-    questions: [
-      "Откуда менеджер видит остатки — напрямую в 1С:ERP или через Битрикс24?",
-      "Что делать при отсутствии товара — резерв, запуск производства, отказ клиенту?",
-      "Как часто обновляются данные об остатках?",
-      "Кто отвечает за корректность остатков в системе?"
-    ]
-  },
-  { id: 10, title: "Создать сделку: спецификация, реквизиты, договор",
-    systems: ["1С:ERP","Битрикс24"],
-    questions: [
-      "Сделка создаётся в 1С автоматически из Битрикс24 или вручную?",
-      "Кто ведёт справочник готовых спецификаций?",
-      "Как избежать двойного ввода реквизитов клиента?",
-      "Что делать, если данные в Битрикс24 и 1С не совпадают?"
-    ]
-  },
-  { id: 11, title: "Контроль сроков оплаты от покупателя перед отгрузкой",
-    systems: ["1С:ERP","1С:Бухгалтерия","Битрикс24"],
-    questions: [
-      "Где менеджер видит факт оплаты — в Битрикс24 или 1С:Бухгалтерия?",
-      "Какие условия оплаты: 100% предоплата, частичная, постоплата?",
-      "Через сколько дней просрочки эскалируем и кому?",
-      "Кому уходит уведомление о просроченной оплате?"
-    ]
-  },
-  { id: 12, title: "Согласование сроков отгрузки с покупателем",
-    systems: ["Битрикс24"],
-    questions: [
-      "Согласование письменное (email/чат) или достаточно устного?",
-      "Кто фиксирует согласованную дату в системе?",
-      "Что делать при переносе даты — переоформлять документы?",
-      "Какие максимальные сроки отгрузки допустимы?"
-    ]
-  },
-  { id: 13, title: "Внесение информации о дате отгрузки в сделку",
-    systems: ["1С:ERP","Битрикс24"],
-    questions: [
-      "Дата вводится в обеих системах или синхронизируется автоматически?",
-      "Кому уходят уведомления о смене даты?",
-      "Можно ли блокировать отгрузку без проставленной даты?",
-      "Кто ответственный за актуальность даты?"
-    ]
-  },
-  { id: 14, title: "Контроль готовности заказа",
-    systems: ["1С:ERP"],
-    questions: [
-      "По какому статусу документа «Заказ клиента» считаем заказ готовым?",
-      "Где менеджер видит статус — в 1С или Битрикс24?",
-      "Что делать при срыве сроков производства?",
-      "Кому уходит уведомление о готовности заказа?"
-    ]
-  },
-  { id: 15, title: "Оформить возврат (если товар принят не в полном объёме)",
-    systems: ["Битрикс24","1С:ERP"],
-    questions: [
-      "Какие основания для возврата мы фиксируем?",
-      "Кто проводит возврат в 1С — менеджер или бухгалтер?",
-      "Как закрывается сделка после возврата?",
-      "Какие финансовые операции связаны с возвратом?"
-    ]
-  },
+const DEFAULT_STEPS_SALES = [
+  { id: "Task_1",  title: "Обработать входящий запрос лида", owner: "", systems: ["Битрикс24"],
+    questions: ["Все ли каналы (сайт, почта, телефон, мессенджеры, выставки) создают лид автоматически?","Какое SLA на первичный отклик после обращения?","Кто отвечает, если лид пришёл вне рабочего времени?","Что делать с лидами без контактных данных?"] },
+  { id: "Task_2",  title: "Сформировать карточку лида", owner: "", systems: ["Битрикс24"],
+    questions: ["Какие поля карточки обязательны при автозаведении?","Что подтягивается из CRM/email/телефонии автоматически, а что менеджер заполняет руками?","Кто получает уведомление о новом лиде?","Кто проверяет корректность данных в карточке?"] },
+  { id: "Task_3",  title: "Обновить карточку лида", owner: "", systems: ["Битрикс24"],
+    questions: ["По каким полям определяем дубль (телефон, email, ИНН, ФИО)?","Кто решает: обновлять существующую карточку или создать новую?","Сохраняется ли история изменений?","Что делать при конфликте старых и новых данных?"] },
+  { id: "Task_4",  title: "Обработать потребности лида", owner: "", systems: ["Опросный лист"],
+    questions: ["Где сейчас живёт опросный лист — бумага, Битрикс24, Google-форма?","Какие вопросы обязательны, а какие — опциональны?","Что делать, если клиент не отвечает на часть вопросов?","Кто проверяет полноту заполнения?"] },
+  { id: "Task_5",  title: "Внести информацию в карточку лида", owner: "", systems: ["Битрикс24"],
+    questions: ["Какие данные из опросного листа попадают в карточку автоматически?","Можно ли работать с карточкой через мобильное приложение?","Какие данные критичны для следующего шага (КП)?","Кто проверяет качество заполнения?"] },
+  { id: "Task_6",  title: "Подготовить, согласовать и отправить КП", owner: "", systems: ["Битрикс24"],
+    questions: ["Есть ли шаблоны КП? Кто их обновляет?","Какие КП требуют согласования с руководителем?","Через какой канал отправляем КП (Email, ЭДО, мессенджер)?","Как фиксируем факт отправки и получения?","Как трекаем стадию «КП в работе у клиента»?"] },
+  { id: "Task_7",  title: "Определить тип сделки", owner: "", systems: [],
+    questions: ["Какие типы сделок у нас есть (новый/повторный/госконтракт/тендер/опт)?","Тип определяет менеджер или система автоматически?","От типа сделки зависят дальнейшие шаги — нужна явная развилка?","Кто пересматривает тип, если ситуация поменялась?"] },
+  { id: "Task_8",  title: "Заключение договорных отношений (Счёт · Договор · Заявка · Спецификация)", owner: "", systems: ["Битрикс24","ЭДО"],
+    questions: ["Все 4 документа формируются в Битрикс24 или часть в 1С:ERP?","Кто согласовывает договор: юрист, руководитель, финансы?","На каком этапе подключаем ЭДО?","Как трекаем подписание со стороны клиента?","Что делаем, если клиент тянет с подписанием?"] },
+  { id: "Task_9",  title: "Проверка наличия готовой продукции", owner: "", systems: ["1С:ERP"],
+    questions: ["Откуда менеджер видит остатки?","Что делать при отсутствии товара?","Как часто обновляются данные об остатках?","Кто отвечает за корректность остатков?"] },
+  { id: "Task_10", title: "Создать сделку: спецификация, реквизиты, договор", owner: "", systems: ["1С:ERP","Битрикс24"],
+    questions: ["Сделка создаётся в 1С автоматически или вручную?","Кто ведёт справочник спецификаций?","Как избежать двойного ввода реквизитов?","Что делать при расхождении данных в Битрикс24 и 1С?"] },
+  { id: "Task_11", title: "Контроль сроков оплаты от покупателя перед отгрузкой", owner: "", systems: ["1С:ERP","1С:Бухгалтерия","Битрикс24"],
+    questions: ["Где менеджер видит факт оплаты?","Какие условия оплаты: 100% предоплата, частичная, постоплата?","Через сколько дней просрочки эскалируем?","Кому уходит уведомление о просрочке?"] },
+  { id: "Task_12", title: "Согласование сроков отгрузки с покупателем", owner: "", systems: ["Битрикс24"],
+    questions: ["Согласование письменное или достаточно устного?","Кто фиксирует согласованную дату?","Что делать при переносе?","Какие максимальные сроки отгрузки допустимы?"] },
+  { id: "Task_13", title: "Внесение информации о дате отгрузки в сделку", owner: "", systems: ["1С:ERP","Битрикс24"],
+    questions: ["Дата вводится в обеих системах или синхронизируется?","Кому уходят уведомления о смене даты?","Можно ли блокировать отгрузку без даты?","Кто ответственный за актуальность даты?"] },
+  { id: "Task_14", title: "Контроль готовности заказа", owner: "", systems: ["1С:ERP"],
+    questions: ["По какому статусу «Заказ клиента» считаем заказ готовым?","Где менеджер видит статус — в 1С или Битрикс24?","Что делать при срыве сроков производства?","Кому уходит уведомление о готовности?"] },
+  { id: "Task_15", title: "Оформить возврат (если товар принят не в полном объёме)", owner: "", systems: ["Битрикс24","1С:ERP"],
+    questions: ["Какие основания для возврата фиксируем?","Кто проводит возврат в 1С?","Как закрывается сделка после возврата?","Какие финансовые операции связаны с возвратом?"] }
+];
+
+const DEFAULT_PROCESSES = [
+  { id: "sales", name: "Продажи", steps: DEFAULT_STEPS_SALES, diagramXml: DEFAULT_BPMN_SALES }
 ];
 
 /* =========================================================
-   SYS-TAG CSS МАППИНГ
+   STATE
    ========================================================= */
+let state = {
+  processes: [],            // [{ id, name, steps:[{id,title,owner,systems,questions}], diagramXml }]
+  activeProcessId: "",
+  comments: {}              // { processId: { stepId: [{id, author, text, ts}] } }
+};
+
+function loadLocal() {
+  let parsed = null;
+  try { parsed = JSON.parse(localStorage.getItem(STORAGE_DATA)); } catch {}
+  if (parsed && Array.isArray(parsed.processes) && parsed.processes.length) {
+    state.processes = parsed.processes;
+    state.activeProcessId = parsed.activeProcessId || parsed.processes[0].id;
+    state.comments = parsed.comments || {};
+  } else {
+    // Try to migrate from old v3 keys
+    migrateFromV3();
+  }
+}
+function saveLocal() {
+  localStorage.setItem(STORAGE_DATA, JSON.stringify({
+    processes: state.processes,
+    activeProcessId: state.activeProcessId,
+    comments: state.comments
+  }));
+}
+
+function migrateFromV3() {
+  let oldComments = null, oldSteps = null, oldXml = null;
+  try { oldComments = JSON.parse(localStorage.getItem("sales_comments_v3")); } catch {}
+  try { oldSteps = JSON.parse(localStorage.getItem("sales_steps_v3")); } catch {}
+  oldXml = localStorage.getItem("sales_diagram_v3") || "";
+
+  // Migrate numeric step ids → Task_N
+  if (Array.isArray(oldSteps)) {
+    oldSteps = oldSteps.map(s => {
+      const id = String(s.id);
+      if (/^\d+$/.test(id)) return { ...s, id: `Task_${id}`, owner: s.owner || "" };
+      return { ...s, owner: s.owner || "" };
+    });
+  }
+  if (oldComments && typeof oldComments === "object") {
+    const migrated = {};
+    Object.entries(oldComments).forEach(([k, v]) => {
+      const nk = /^\d+$/.test(k) ? `Task_${k}` : k;
+      migrated[nk] = v;
+    });
+    oldComments = migrated;
+  }
+
+  const sales = {
+    id: "sales",
+    name: "Продажи",
+    steps: (oldSteps && oldSteps.length) ? oldSteps : JSON.parse(JSON.stringify(DEFAULT_STEPS_SALES)),
+    diagramXml: oldXml || DEFAULT_BPMN_SALES
+  };
+  state.processes = [sales];
+  state.activeProcessId = "sales";
+  state.comments = { sales: oldComments || {} };
+}
+
+function ensureDefault() {
+  if (!state.processes.length) {
+    state.processes = JSON.parse(JSON.stringify(DEFAULT_PROCESSES));
+    state.activeProcessId = "sales";
+    state.comments = { sales: {} };
+  }
+  if (!state.activeProcessId || !state.processes.find(p => p.id === state.activeProcessId)) {
+    state.activeProcessId = state.processes[0].id;
+  }
+  // Make sure each process has steps array, comments slot
+  state.processes.forEach(p => {
+    if (!Array.isArray(p.steps)) p.steps = [];
+    if (!p.diagramXml) p.diagramXml = freshBpmnXml(p.id);
+    if (!state.comments[p.id]) state.comments[p.id] = {};
+    p.steps.forEach(s => { if (s.owner == null) s.owner = ""; if (!Array.isArray(s.systems)) s.systems = []; if (!Array.isArray(s.questions)) s.questions = []; });
+  });
+}
+
+function activeProcess() { return state.processes.find(p => p.id === state.activeProcessId); }
+function activeSteps() { return activeProcess()?.steps || []; }
+function activeComments() {
+  if (!state.comments[state.activeProcessId]) state.comments[state.activeProcessId] = {};
+  return state.comments[state.activeProcessId];
+}
+
+function getCurrentUser() { return localStorage.getItem(STORAGE_USER) || USERS[0].name; }
+function setCurrentUser(n) { localStorage.setItem(STORAGE_USER, n); }
+function userMeta(name) { return USERS.find(u => u.name === name) || { name: name || "—", cls: "usr-elena" }; }
+function isAdmin() { return getCurrentUser() === ADMIN_USER; }
+
 function sysClass(name) {
   const n = (name || "").toLowerCase();
   if (n.includes("ерп") || n.includes("erp")) return "sys-tag erp";
@@ -856,165 +752,235 @@ function sysClass(name) {
 }
 
 /* =========================================================
-   ХРАНИЛИЩЕ
-   ========================================================= */
-let state = {
-  comments: {},
-  steps: [],
-};
-
-function loadLocal() {
-  try { state.comments = JSON.parse(localStorage.getItem(STORAGE_COMMENTS)) || {}; }
-  catch { state.comments = {}; }
-  try { state.steps = JSON.parse(localStorage.getItem(STORAGE_STEPS)) || []; }
-  catch { state.steps = []; }
-  if (!Array.isArray(state.steps) || !state.steps.length) {
-    state.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS));
-  }
-}
-function saveLocal() {
-  localStorage.setItem(STORAGE_COMMENTS, JSON.stringify(state.comments));
-  localStorage.setItem(STORAGE_STEPS, JSON.stringify(state.steps));
-}
-
-function getCurrentUser() {
-  return localStorage.getItem(STORAGE_USER) || USERS[0].name;
-}
-function setCurrentUser(n) {
-  localStorage.setItem(STORAGE_USER, n);
-}
-function userMeta(name) {
-  return USERS.find(u => u.name === name) || { name: name || "Другое", cls: "usr-elena" };
-}
-function isAdmin() {
-  return getCurrentUser() === ADMIN_USER;
-}
-
-/* =========================================================
-   BACKEND (Google Apps Script)
+   BACKEND
    ========================================================= */
 let backendOnline = false;
-function setSyncStatus(state, text) {
+function setSyncStatus(s, text) {
   const el = document.getElementById("sync-status");
   el.classList.remove("online","offline","error");
-  el.classList.add(state);
+  el.classList.add(s);
   el.querySelector(".lbl").textContent = text;
 }
 
 async function backendGet() {
-  const url = getBackendUrl();
-  if (!url) return null;
+  const url = getBackendUrl(); if (!url) return null;
   const res = await fetch(url, { method: "GET" });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 }
 async function backendPost(payload) {
-  const url = getBackendUrl();
-  if (!url) return null;
-  const res = await fetch(url, {
-    method: "POST",
-    body: JSON.stringify(payload),
-    // no Content-Type → avoids CORS preflight on Apps Script
-  });
+  const url = getBackendUrl(); if (!url) return null;
+  const res = await fetch(url, { method: "POST", body: JSON.stringify(payload) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 }
 
-async function syncFromBackend(quiet = false) {
+let lastBackendDiagramXmlByPid = {};   // {pid: xml} — для определения изменений с бэкенда
+async function syncFromBackend(quiet = false, initialLoad = false) {
   const url = getBackendUrl();
-  if (!url) { setSyncStatus("offline", "офлайн"); backendOnline = false; return; }
+  if (!url) { setSyncStatus("offline", "офлайн (только локально)"); backendOnline = false; return; }
   try {
     if (!quiet) setSyncStatus("offline", "синхронизация…");
     const data = await backendGet();
-    if (data && data.comments) state.comments = data.comments;
-    if (data && Array.isArray(data.process) && data.process.length) state.steps = data.process;
+    if (data && data.comments && typeof data.comments === "object") state.comments = data.comments;
+    if (data && Array.isArray(data.processes) && data.processes.length) {
+      // Merge backend processes — but preserve current active process's local diagram if admin is editing
+      const localActive = activeProcess();
+      const localActiveXml = localActive ? localActive.diagramXml : "";
+      state.processes = data.processes.map(p => ({
+        id: p.id,
+        name: p.name,
+        steps: Array.isArray(p.steps) ? p.steps : [],
+        diagramXml: p.diagramXml || ""
+      }));
+      ensureDefault();
+      // For the active process: if backend xml has changed since last seen, re-import
+      const ap = activeProcess();
+      const lastSeen = lastBackendDiagramXmlByPid[ap.id] || "";
+      const backendXml = ap.diagramXml || "";
+      if (backendXml && backendXml !== lastSeen) {
+        lastBackendDiagramXmlByPid[ap.id] = backendXml;
+        if (initialLoad || !isAdmin()) {
+          if (bpmnModeler) {
+            try { await bpmnModeler.importXML(backendXml); bpmnModeler.get("canvas").zoom("fit-viewport", "auto"); } catch (e) { console.error(e); }
+          }
+        } else if (isAdmin()) {
+          // Admin's own edits won't trigger re-import since they push the same xml
+          if (backendXml !== localActiveXml) {
+            // backend changed by someone else (rare, only admin can edit) — re-import
+            if (bpmnModeler) {
+              try { await bpmnModeler.importXML(backendXml); bpmnModeler.get("canvas").zoom("fit-viewport", "auto"); } catch (e) {}
+            }
+          }
+        }
+      }
+    }
     saveLocal();
+    renderTabs();
     renderStepList();
     renderAllComments();
+    updateBpmnBadges();
     backendOnline = true;
     setSyncStatus("online", "онлайн");
   } catch (err) {
     backendOnline = false;
     setSyncStatus("error", "ошибка подключения");
-    if (!quiet) showToast("Не удалось подключиться к Google Sheets: " + err.message, true);
+    if (!quiet) showToast("Не удалось подключиться: " + err.message, true);
   }
 }
 
-async function pushAddComment(c) {
+async function pushAddComment(processId, c) {
   if (!getBackendUrl()) return;
-  try { await backendPost({ action: "addComment", ...c }); }
-  catch (err) { showToast("Не удалось сохранить в Sheets: " + err.message, true); }
+  try { await backendPost({ action: "addComment", ...c, processId }); } catch (err) { showToast("Sheets: " + err.message, true); }
 }
 async function pushDeleteComment(id) {
   if (!getBackendUrl()) return;
-  try { await backendPost({ action: "deleteComment", id }); }
-  catch (err) { showToast("Не удалось удалить в Sheets: " + err.message, true); }
+  try { await backendPost({ action: "deleteComment", id }); } catch (err) { showToast("Sheets: " + err.message, true); }
 }
-async function pushSaveProcess() {
+async function pushSaveProcess(p) {
   if (!getBackendUrl()) return;
-  try { await backendPost({ action: "saveProcess", steps: state.steps }); }
-  catch (err) { showToast("Не удалось сохранить шаги в Sheets: " + err.message, true); }
+  if (!p) return;
+  try { await backendPost({ action: "saveProcess", processId: p.id, name: p.name, steps: p.steps, diagramXml: p.diagramXml }); }
+  catch (err) { showToast("Sheets: " + err.message, true); }
+}
+async function pushDeleteProcess(processId) {
+  if (!getBackendUrl()) return;
+  try { await backendPost({ action: "deleteProcess", processId }); } catch (err) { showToast("Sheets: " + err.message, true); }
 }
 
 /* =========================================================
-   ВСПОМОГАТЕЛЬНОЕ
+   HELPERS
    ========================================================= */
 function escapeHtml(str) {
-  return String(str ?? "").replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
+  return String(str ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function formatTime(ts) {
   const d = new Date(ts);
   return d.toLocaleString("ru-RU", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 function pluralize(n, forms) {
-  const mod10 = n % 10, mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return forms[0];
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return forms[1];
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return forms[0];
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return forms[1];
   return forms[2];
-}
-function getStep(id) { return state.steps.find(s => String(s.id) === String(id)); }
-function nextStepId() {
-  const ids = state.steps.map(s => Number(s.id) || 0);
-  return (Math.max(0, ...ids) + 1);
 }
 
 /* =========================================================
-   ОТРИСОВКА ШАГОВ
+   ВКЛАДКИ (процессы)
+   ========================================================= */
+function renderTabs() {
+  const root = document.getElementById("process-tabs");
+  const adminVisible = isAdmin();
+  root.innerHTML = state.processes.map(p => {
+    const active = p.id === state.activeProcessId ? "active" : "";
+    const close = adminVisible && state.processes.length > 1
+      ? `<button class="close" data-act="delete-process" data-pid="${escapeHtml(p.id)}" title="Удалить процесс">×</button>`
+      : "";
+    return `<div class="tab ${active}" data-pid="${escapeHtml(p.id)}">
+      <span class="tab-name" data-act="select-process" data-pid="${escapeHtml(p.id)}">${escapeHtml(p.name)}</span>
+      ${close}
+    </div>`;
+  }).join("");
+  if (adminVisible) {
+    root.insertAdjacentHTML("beforeend", `<button class="tab-add" id="tab-add">+ Новый процесс</button>`);
+  }
+}
+
+async function setActiveProcess(id) {
+  if (!state.processes.find(p => p.id === id)) return;
+  // Flush any pending diagram save
+  if (bpmnSaveTimer) { clearTimeout(bpmnSaveTimer); bpmnSaveTimer = null; await saveDiagramNow(true); }
+  state.activeProcessId = id;
+  saveLocal();
+  renderTabs();
+  renderStepList();
+  renderAllComments();
+  // Re-import BPMN
+  const p = activeProcess();
+  if (p && bpmnModeler) {
+    try {
+      await bpmnModeler.importXML(p.diagramXml || freshBpmnXml(p.id));
+      bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
+    } catch (err) { console.error("BPMN import on tab switch", err); }
+  }
+  lastBackendDiagramXmlByPid[id] = p.diagramXml || "";
+  updateBpmnBadges();
+}
+
+async function addNewProcess() {
+  const name = (prompt("Название нового процесса:") || "").trim();
+  if (!name) return;
+  const id = "proc_" + Date.now().toString(36);
+  const p = { id, name, steps: [], diagramXml: freshBpmnXml(id) };
+  state.processes.push(p);
+  state.comments[id] = {};
+  saveLocal();
+  await pushSaveProcess(p);
+  await setActiveProcess(id);
+  showToast("Процесс «" + name + "» создан");
+}
+
+async function deleteProcessAct(id) {
+  if (state.processes.length <= 1) { showToast("Нельзя удалить последний процесс", true); return; }
+  const p = state.processes.find(x => x.id === id);
+  if (!p) return;
+  if (!confirm(`Удалить процесс «${p.name}»?\nВсе его карточки и комментарии будут удалены.`)) return;
+  state.processes = state.processes.filter(x => x.id !== id);
+  delete state.comments[id];
+  if (state.activeProcessId === id) state.activeProcessId = state.processes[0].id;
+  saveLocal();
+  await pushDeleteProcess(id);
+  await setActiveProcess(state.activeProcessId);
+  renderTabs();
+  showToast("Процесс удалён");
+}
+
+function renameProcessAct(id) {
+  const p = state.processes.find(x => x.id === id);
+  if (!p) return;
+  const newName = (prompt("Новое название процесса:", p.name) || "").trim();
+  if (!newName || newName === p.name) return;
+  p.name = newName;
+  saveLocal();
+  renderTabs();
+  pushSaveProcess(p);
+}
+
+/* =========================================================
+   STEP CARDS
    ========================================================= */
 function renderStepList() {
   const root = document.getElementById("step-list");
+  const steps = activeSteps();
   const adminVisible = isAdmin();
-  root.innerHTML = state.steps.map((s, idx) => {
-    const sysHtml = (s.systems || []).map(name =>
-      `<span class="${sysClass(name)}">${escapeHtml(name)}</span>`).join(" ");
+  root.innerHTML = steps.map((s, idx) => {
+    const sysHtml = (s.systems || []).map(name => `<span class="${sysClass(name)}">${escapeHtml(name)}</span>`).join(" ");
     const qHtml = (s.questions || []).map(q => `<li>${escapeHtml(q)}</li>`).join("");
+    const ownerHtml = s.owner
+      ? `<div class="step-owner"><span>Ответственный:</span><strong>${escapeHtml(s.owner)}</strong></div>`
+      : `<div class="step-owner empty"><span>Ответственный:</span><strong>не указан</strong></div>`;
     const adminControls = adminVisible ? `
       <div class="step-actions">
-        ${idx > 0 ? `<button class="btn btn-ghost btn-small" data-act="up" data-id="${s.id}" title="Выше">↑</button>` : ""}
-        ${idx < state.steps.length - 1 ? `<button class="btn btn-ghost btn-small" data-act="down" data-id="${s.id}" title="Ниже">↓</button>` : ""}
-        <button class="btn btn-outline btn-small" data-act="edit" data-id="${s.id}">Редактировать</button>
-        <button class="btn btn-danger btn-small" data-act="delete" data-id="${s.id}">Удалить</button>
+        <button class="btn btn-outline btn-small" data-act="edit" data-id="${escapeHtml(s.id)}">Редактировать</button>
+        <button class="btn btn-danger btn-small" data-act="delete" data-id="${escapeHtml(s.id)}">Удалить</button>
       </div>` : "";
     return `
-      <article class="step-card" id="step-${s.id}" data-step="${s.id}">
+      <article class="step-card" id="step-${escapeHtml(s.id)}" data-step="${escapeHtml(s.id)}">
         <div class="step-head">
           <div class="step-num">${idx + 1}</div>
           <div style="flex:1;">
             <div class="step-title">${escapeHtml(s.title)}</div>
             <div class="step-meta">${sysHtml}</div>
+            ${ownerHtml}
           </div>
           ${adminControls}
         </div>
-        <div class="step-body" data-body="${s.id}">
+        <div class="step-body" data-body="${escapeHtml(s.id)}">
           ${qHtml ? `<div class="step-questions"><strong>На что обратить внимание:</strong><ul>${qHtml}</ul></div>` : ""}
-          <div class="comments" data-step="${s.id}">
-            <div class="comments-head">
-              <span class="count" data-count-for="${s.id}">0 комментариев</span>
-            </div>
-            <div class="comment-list" data-list-for="${s.id}"></div>
-            <form class="comment-form" data-form-for="${s.id}">
+          <div class="comments" data-step="${escapeHtml(s.id)}">
+            <div class="comments-head"><span class="count" data-count-for="${escapeHtml(s.id)}">0 комментариев</span></div>
+            <div class="comment-list" data-list-for="${escapeHtml(s.id)}"></div>
+            <form class="comment-form" data-form-for="${escapeHtml(s.id)}">
               <textarea placeholder="Ваш комментарий по шагу №${idx + 1}…" required></textarea>
               <div class="form-row">
                 <span class="muted">От: <span class="usr-badge" data-mirror-user></span></span>
@@ -1029,17 +995,18 @@ function renderStepList() {
 
   document.getElementById("admin-panel").style.display = adminVisible ? "block" : "none";
   document.getElementById("add-step-card").style.display = adminVisible ? "block" : "none";
+  document.getElementById("btn-reset-bpmn").style.display = adminVisible ? "inline-block" : "none";
+  document.getElementById("diagram-hint-default").style.display = adminVisible ? "none" : "block";
+  document.getElementById("diagram-hint-admin").style.display = adminVisible ? "block" : "none";
 
   syncUserBadges();
 }
 
-/* =========================================================
-   КОММЕНТАРИИ
-   ========================================================= */
 function renderComments(stepKey) {
-  const list = document.querySelector(`[data-list-for="${stepKey}"]`);
+  const list = document.querySelector(`[data-list-for="${cssEscape(stepKey)}"]`);
   if (!list) return;
-  const arr = (state.comments[stepKey] || []).slice().sort((a,b) => a.ts - b.ts);
+  const cs = activeComments();
+  const arr = (cs[stepKey] || []).slice().sort((a,b) => a.ts - b.ts);
   list.innerHTML = arr.map(c => {
     const meta = userMeta(c.author);
     const canDelete = (c.author === getCurrentUser()) || isAdmin();
@@ -1047,83 +1014,51 @@ function renderComments(stepKey) {
       <div class="comment" data-id="${c.id}">
         <div class="comment-head">
           <span class="usr-badge ${meta.cls}">${escapeHtml(meta.name)}</span>
-          <span>${formatTime(c.ts)} ${canDelete ? `· <button class="comment-del" data-del="${c.id}" data-step="${stepKey}">удалить</button>` : ""}</span>
+          <span>${formatTime(c.ts)} ${canDelete ? `· <button class="comment-del" data-del="${c.id}" data-step="${escapeHtml(stepKey)}">удалить</button>` : ""}</span>
         </div>
         <div class="comment-body">${escapeHtml(c.text)}</div>
       </div>
     `;
   }).join("");
-  const countEl = document.querySelector(`[data-count-for="${stepKey}"]`);
+  const countEl = document.querySelector(`[data-count-for="${cssEscape(stepKey)}"]`);
   if (countEl) {
     const n = arr.length;
     countEl.textContent = n === 0 ? "пока нет комментариев"
       : `${n} ${pluralize(n, ["комментарий","комментария","комментариев"])}`;
   }
 }
+function cssEscape(s) { return String(s).replace(/(["\\])/g, "\\$1"); }
+
 function renderAllComments() {
-  state.steps.forEach(s => renderComments(s.id));
-  updateBadges();
+  activeSteps().forEach(s => renderComments(s.id));
+  updateBpmnBadges();
 }
 
 function addComment(stepKey, text) {
   const author = getCurrentUser();
   const c = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
-    stepKey: String(stepKey),
-    author,
-    text: text.trim(),
-    ts: Date.now()
+    stepKey: String(stepKey), author, text: text.trim(), ts: Date.now()
   };
-  if (!state.comments[stepKey]) state.comments[stepKey] = [];
-  state.comments[stepKey].push(c);
+  const cs = activeComments();
+  if (!cs[stepKey]) cs[stepKey] = [];
+  cs[stepKey].push(c);
   saveLocal();
   renderComments(stepKey);
-  updateBadges();
-  pushAddComment(c);
+  updateBpmnBadges();
+  pushAddComment(state.activeProcessId, c);
   showToast("Комментарий добавлен");
 }
-
 function deleteComment(stepKey, id) {
-  if (!state.comments[stepKey]) return;
-  state.comments[stepKey] = state.comments[stepKey].filter(c => c.id !== id);
+  const cs = activeComments();
+  if (!cs[stepKey]) return;
+  cs[stepKey] = cs[stepKey].filter(c => c.id !== id);
   saveLocal();
   renderComments(stepKey);
-  updateBadges();
+  updateBpmnBadges();
   pushDeleteComment(id);
 }
 
-/* =========================================================
-   БЕЙДЖИ НА SVG
-   ========================================================= */
-function updateBadges() {
-  document.querySelectorAll(".badge-comments, .badge-text").forEach(el => el.remove());
-  Object.keys(state.comments).forEach(stepKey => {
-    const n = (state.comments[stepKey] || []).length;
-    if (!n) return;
-    const node = document.querySelector(`g.node-task[data-step="${stepKey}"]`);
-    if (!node) return;
-    const rect = node.querySelector("rect");
-    const w = parseFloat(rect.getAttribute("width"));
-    const ns = "http://www.w3.org/2000/svg";
-    const circle = document.createElementNS(ns, "circle");
-    circle.setAttribute("cx", w - 10);
-    circle.setAttribute("cy", 10);
-    circle.setAttribute("r", 10);
-    circle.setAttribute("class", "badge-comments");
-    node.appendChild(circle);
-    const txt = document.createElementNS(ns, "text");
-    txt.setAttribute("x", w - 10);
-    txt.setAttribute("y", 14);
-    txt.setAttribute("text-anchor", "middle");
-    txt.setAttribute("class", "badge-text");
-    txt.textContent = n > 9 ? "9+" : String(n);
-    node.appendChild(txt);
-  });
-}
-
-/* =========================================================
-   USER BADGES SYNC
-   ========================================================= */
 function syncUserBadges() {
   const u = userMeta(getCurrentUser());
   document.querySelectorAll("[data-mirror-user]").forEach(el => {
@@ -1131,138 +1066,384 @@ function syncUserBadges() {
     el.textContent = u.name;
   });
   document.getElementById("admin-chip").style.display = isAdmin() ? "inline-flex" : "none";
+  document.body.classList.toggle("admin-mode", isAdmin());
 }
 
 /* =========================================================
-   АДМИН: РЕДАКТИРОВАНИЕ ШАГА
+   ADMIN: EDIT STEP CARD
    ========================================================= */
+function getStep(id) { return activeSteps().find(s => String(s.id) === String(id)); }
+
 function openEditStep(id) {
   const s = getStep(id); if (!s) return;
-  const body = document.querySelector(`[data-body="${id}"]`);
+  const body = document.querySelector(`[data-body="${cssEscape(id)}"]`);
+  if (!body) return;
   body.innerHTML = `
     <div class="step-edit">
       <div>
         <label>Название шага</label>
-        <input type="text" id="edit-title-${id}" value="${escapeHtml(s.title)}">
+        <input type="text" id="edit-title-${escapeHtml(id)}" value="${escapeHtml(s.title)}">
+      </div>
+      <div>
+        <label>Ответственный за процесс</label>
+        <input type="text" id="edit-owner-${escapeHtml(id)}" value="${escapeHtml(s.owner || '')}" placeholder="Имя и роль ответственного">
       </div>
       <div>
         <label>Системы (через запятую)</label>
-        <input type="text" id="edit-systems-${id}" value="${escapeHtml((s.systems||[]).join(", "))}" placeholder="Битрикс24, 1С:ERP">
+        <input type="text" id="edit-systems-${escapeHtml(id)}" value="${escapeHtml((s.systems||[]).join(", "))}" placeholder="Битрикс24, 1С:ERP">
       </div>
       <div>
         <label>Вопросы (каждый с новой строки)</label>
-        <textarea id="edit-questions-${id}" rows="6">${escapeHtml((s.questions||[]).join("\n"))}</textarea>
+        <textarea id="edit-questions-${escapeHtml(id)}" rows="6">${escapeHtml((s.questions||[]).join("\n"))}</textarea>
       </div>
       <div class="edit-actions">
-        <button class="btn btn-primary" data-act="save-edit" data-id="${id}">Сохранить</button>
-        <button class="btn btn-ghost" data-act="cancel-edit" data-id="${id}">Отмена</button>
+        <button class="btn btn-primary" data-act="save-edit" data-id="${escapeHtml(id)}">Сохранить</button>
+        <button class="btn btn-ghost" data-act="cancel-edit" data-id="${escapeHtml(id)}">Отмена</button>
       </div>
     </div>
   `;
 }
+
 function saveStepEdit(id) {
   const s = getStep(id); if (!s) return;
-  const title = document.getElementById(`edit-title-${id}`).value.trim();
-  const systems = document.getElementById(`edit-systems-${id}`).value.split(",").map(x => x.trim()).filter(Boolean);
-  const questions = document.getElementById(`edit-questions-${id}`).value.split("\n").map(x => x.trim()).filter(Boolean);
+  const elId = (sel) => document.getElementById(`edit-${sel}-${id}`);
+  const title = elId("title").value.trim();
+  const owner = elId("owner").value.trim();
+  const systems = elId("systems").value.split(",").map(x => x.trim()).filter(Boolean);
+  const questions = elId("questions").value.split("\n").map(x => x.trim()).filter(Boolean);
   if (!title) { showToast("Название не может быть пустым", true); return; }
-  s.title = title;
-  s.systems = systems;
-  s.questions = questions;
+  s.title = title; s.owner = owner; s.systems = systems; s.questions = questions;
   saveLocal();
+  // Update BPMN task name if exists
+  syncBpmnNameFromCard(id, title);
   renderStepList();
   renderAllComments();
-  pushSaveProcess();
+  pushSaveProcess(activeProcess());
   showToast("Шаг сохранён");
 }
-function deleteStep(id) {
+
+function deleteStepFromCard(id) {
   const s = getStep(id); if (!s) return;
-  if (!confirm(`Удалить шаг «${s.title}»?\nКомментарии к нему тоже будут удалены.`)) return;
-  state.steps = state.steps.filter(x => String(x.id) !== String(id));
-  delete state.comments[id];
+  if (!confirm(`Удалить шаг «${s.title}»?\nКомментарии и задача в BPMN тоже будут удалены.`)) return;
+  // Remove from BPMN first — its change event will trigger sync (but we delete the card here anyway)
+  syncBpmnDelete(id);
+  // Remove card
+  const p = activeProcess();
+  p.steps = p.steps.filter(x => String(x.id) !== String(id));
+  const cs = activeComments();
+  delete cs[id];
   saveLocal();
   renderStepList();
   renderAllComments();
-  pushSaveProcess();
+  pushSaveProcess(p);
   showToast("Шаг удалён");
 }
-function moveStep(id, dir) {
-  const idx = state.steps.findIndex(x => String(x.id) === String(id));
-  if (idx < 0) return;
-  const ni = idx + dir;
-  if (ni < 0 || ni >= state.steps.length) return;
-  const [it] = state.steps.splice(idx, 1);
-  state.steps.splice(ni, 0, it);
-  saveLocal();
-  renderStepList();
-  renderAllComments();
-  pushSaveProcess();
-}
-function addNewStep() {
-  const id = nextStepId();
-  state.steps.push({
-    id,
-    title: "Новый шаг",
-    systems: [],
-    questions: ["Какие вопросы обсудить по этому шагу?"]
-  });
-  saveLocal();
-  renderStepList();
-  renderAllComments();
-  pushSaveProcess();
-  const card = document.getElementById(`step-${id}`);
-  if (card) {
-    card.scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => openEditStep(id), 400);
-  }
-}
+
 function resetStepsToDefault() {
-  if (!confirm("Сбросить все шаги к исходной версии? Комментарии не будут затронуты.")) return;
-  state.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS));
+  if (!confirm("Сбросить шаги текущего процесса к исходным? Только для процесса «Продажи» имеет смысл — для остальных просто очистит список.")) return;
+  const p = activeProcess(); if (!p) return;
+  if (p.id === "sales") {
+    p.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS_SALES));
+    p.diagramXml = DEFAULT_BPMN_SALES;
+  } else {
+    p.steps = [];
+    p.diagramXml = freshBpmnXml(p.id);
+  }
   saveLocal();
   renderStepList();
   renderAllComments();
-  pushSaveProcess();
-  showToast("Шаги сброшены к исходной версии");
+  if (bpmnModeler) bpmnModeler.importXML(p.diagramXml).then(() => bpmnModeler.get("canvas").zoom("fit-viewport"));
+  pushSaveProcess(p);
+  showToast("Шаги сброшены");
 }
 
 /* =========================================================
-   ЭКСПОРТ / ИМПОРТ
+   BPMN-JS
+   ========================================================= */
+let bpmnModeler = null;
+let bpmnSaveTimer = null;
+let bpmnInitialized = false;
+
+async function initBpmn() {
+  if (typeof BpmnJS === "undefined") {
+    document.getElementById("bpmn-status").textContent = "Не удалось загрузить редактор BPMN (нужен интернет для CDN unpkg.com)";
+    return;
+  }
+  bpmnModeler = new BpmnJS({ container: "#bpmn-canvas", keyboard: { bindTo: document } });
+  const p = activeProcess();
+  const xml = (p && p.diagramXml) || DEFAULT_BPMN_SALES;
+  try {
+    await bpmnModeler.importXML(xml);
+    bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
+    bpmnInitialized = true;
+    if (p) lastBackendDiagramXmlByPid[p.id] = xml;
+  } catch (err) {
+    console.error("BPMN import failed", err);
+    document.getElementById("bpmn-status").textContent = "Ошибка загрузки схемы: " + err.message;
+  }
+
+  bpmnModeler.on("element.click", onBpmnClick);
+  bpmnModeler.on("commandStack.changed", () => {
+    if (!isAdmin()) return;
+    clearTimeout(bpmnSaveTimer);
+    bpmnSaveTimer = setTimeout(() => saveDiagramNow(false), 600);
+  });
+
+  updateBpmnBadges();
+}
+
+function onBpmnClick(event) {
+  const el = event.element;
+  if (!el || !el.businessObject) return;
+  const t = el.businessObject.$type;
+  if (!isTaskish(t)) return;
+  const id = el.businessObject.id;
+  const card = document.getElementById(`step-${cssEscape(id).replace(/\\(["\\])/g, "$1")}`);
+  // The id should already be DOM-safe (BPMN IDs are NCName)
+  const safeCard = document.getElementById(`step-${id}`);
+  const target = card || safeCard;
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    target.classList.add("highlighted");
+    setTimeout(() => target.classList.remove("highlighted"), 1800);
+  }
+}
+
+async function saveDiagramNow(silent) {
+  if (!bpmnModeler) return;
+  try {
+    const { xml } = await bpmnModeler.saveXML({ format: true });
+    const p = activeProcess();
+    if (!p) return;
+    p.diagramXml = xml;
+    lastBackendDiagramXmlByPid[p.id] = xml;
+    // Two-way sync: derive cards from BPMN tasks (admin only)
+    if (isAdmin()) syncStepsFromBpmn();
+    saveLocal();
+    if (!silent) {
+      document.getElementById("bpmn-status").textContent = "схема сохранена · " + new Date().toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+    }
+    pushSaveProcess(p);
+  } catch (err) {
+    console.error(err);
+    showToast("Не удалось сохранить схему: " + err.message, true);
+  }
+}
+
+/* Двусторонняя синхронизация: BPMN → карточки */
+function syncStepsFromBpmn() {
+  if (!bpmnModeler || !bpmnInitialized) return;
+  const p = activeProcess(); if (!p) return;
+  const elementRegistry = bpmnModeler.get("elementRegistry");
+  const allElements = elementRegistry.getAll();
+  const tasks = allElements.filter(el => el.businessObject && isTaskish(el.businessObject.$type));
+  // Topological order from start events
+  const ordered = orderTasksByFlow(tasks, allElements);
+
+  const oldSteps = p.steps;
+  const oldById = new Map(oldSteps.map(s => [String(s.id), s]));
+  const newIds = new Set();
+  const newSteps = ordered.map(t => {
+    const id = t.businessObject.id;
+    const name = t.businessObject.name || "Без названия";
+    newIds.add(id);
+    const ex = oldById.get(id);
+    if (ex) {
+      // Update title from BPMN, keep everything else
+      return { ...ex, title: name };
+    } else {
+      return { id, title: name, owner: "", systems: [], questions: ["Какие вопросы обсудить по этому шагу?"] };
+    }
+  });
+
+  // Detect orphans (in old steps but not in BPMN)
+  const cs = activeComments();
+  oldSteps.forEach(s => {
+    if (!newIds.has(String(s.id))) {
+      // Remove this step's comments
+      delete cs[s.id];
+    }
+  });
+
+  // Apply if changed
+  const changed = JSON.stringify(newSteps) !== JSON.stringify(oldSteps);
+  if (changed) {
+    p.steps = newSteps;
+    saveLocal();
+    renderStepList();
+    renderAllComments();
+  }
+}
+
+function orderTasksByFlow(tasks, allElements) {
+  const taskIdSet = new Set(tasks.map(t => t.id));
+  const taskMap = new Map(tasks.map(t => [t.id, t]));
+  const visited = new Set();
+  const result = [];
+  const starts = allElements.filter(el => el.businessObject && el.businessObject.$type === "bpmn:StartEvent");
+  function visit(el) {
+    if (!el || visited.has(el.id)) return;
+    visited.add(el.id);
+    if (taskIdSet.has(el.id)) result.push(el);
+    (el.outgoing || []).forEach(flow => { if (flow.target) visit(flow.target); });
+  }
+  starts.forEach(visit);
+  // Fallback: append unvisited tasks in their natural order
+  tasks.forEach(t => { if (!visited.has(t.id)) result.push(t); });
+  return result;
+}
+
+/* Карточка → BPMN: обновление имени */
+function syncBpmnNameFromCard(id, newName) {
+  if (!bpmnModeler) return;
+  const elementRegistry = bpmnModeler.get("elementRegistry");
+  const modeling = bpmnModeler.get("modeling");
+  const el = elementRegistry.get(id);
+  if (!el) return;
+  if (el.businessObject && el.businessObject.name !== newName) {
+    try { modeling.updateProperties(el, { name: newName }); } catch (e) { console.error(e); }
+  }
+}
+
+/* Карточка → BPMN: удаление */
+function syncBpmnDelete(id) {
+  if (!bpmnModeler) return;
+  const elementRegistry = bpmnModeler.get("elementRegistry");
+  const modeling = bpmnModeler.get("modeling");
+  const el = elementRegistry.get(id);
+  if (el) {
+    try { modeling.removeElements([el]); } catch (e) { console.error(e); }
+  }
+}
+
+/* «+ Добавить шаг»: создаёт BPMN-задачу и карточка появляется через sync */
+function addNewStepFromCards() {
+  if (!bpmnModeler) return;
+  const elementFactory = bpmnModeler.get("elementFactory");
+  const modeling = bpmnModeler.get("modeling");
+  const canvas = bpmnModeler.get("canvas");
+  const elementRegistry = bpmnModeler.get("elementRegistry");
+  const parent = canvas.getRootElement();
+  // Place near last task or at default position
+  const allTasks = elementRegistry.getAll().filter(el => el.businessObject && isTaskish(el.businessObject.$type));
+  let position = { x: 300, y: 220 };
+  if (allTasks.length) {
+    const last = allTasks[allTasks.length - 1];
+    position = { x: (last.x || 0) + (last.width || 100) + 120, y: (last.y || 0) + (last.height || 80) / 2 };
+  }
+  const shape = elementFactory.createShape({ type: "bpmn:Task" });
+  modeling.createShape(shape, position, parent);
+  modeling.updateProperties(shape, { name: "Новый шаг" });
+  // Sync will fire from commandStack.changed
+}
+
+function updateBpmnBadges() {
+  if (!bpmnModeler || !bpmnInitialized) return;
+  const overlays = bpmnModeler.get("overlays");
+  try { overlays.remove({ type: "comment-badge" }); } catch (e) {}
+  const elementRegistry = bpmnModeler.get("elementRegistry");
+  const cs = activeComments();
+  Object.keys(cs).forEach(stepKey => {
+    const n = (cs[stepKey] || []).length;
+    if (!n) return;
+    const el = elementRegistry.get(stepKey);
+    if (!el) return;
+    try {
+      overlays.add(stepKey, "comment-badge", {
+        position: { top: -10, right: -8 },
+        html: `<div class="bpmn-badge">${n > 9 ? "9+" : n}</div>`
+      });
+    } catch (e) {}
+  });
+}
+
+async function resetBpmn() {
+  const p = activeProcess(); if (!p) return;
+  if (!confirm("Сбросить BPMN-схему текущего процесса? Карточки тоже синхронизируются.")) return;
+  if (p.id === "sales") {
+    p.diagramXml = DEFAULT_BPMN_SALES;
+    p.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS_SALES));
+  } else {
+    p.diagramXml = freshBpmnXml(p.id);
+    p.steps = [];
+  }
+  saveLocal();
+  if (bpmnModeler) {
+    await bpmnModeler.importXML(p.diagramXml);
+    bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
+  }
+  renderStepList();
+  renderAllComments();
+  updateBpmnBadges();
+  pushSaveProcess(p);
+  showToast("Схема сброшена");
+}
+
+async function exportBpmn() {
+  if (!bpmnModeler) return;
+  const { xml } = await bpmnModeler.saveXML({ format: true });
+  const blob = new Blob([xml], { type: "application/bpmn20-xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const p = activeProcess();
+  a.download = `${(p?.name || "process").replace(/\s+/g,"_")}-${new Date().toISOString().slice(0,10)}.bpmn`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importBpmn(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try {
+      await bpmnModeler.importXML(fr.result);
+      bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
+      const p = activeProcess();
+      if (p) p.diagramXml = fr.result;
+      if (isAdmin()) syncStepsFromBpmn();
+      saveLocal();
+      updateBpmnBadges();
+      pushSaveProcess(p);
+      showToast("Схема загружена");
+    } catch (err) {
+      alert("Не удалось импортировать: " + err.message);
+    }
+  };
+  fr.readAsText(file);
+  e.target.value = "";
+}
+
+/* =========================================================
+   EXPORT / IMPORT (full JSON)
    ========================================================= */
 function exportJSON() {
   const payload = {
     exportedBy: getCurrentUser(),
     exportedAt: new Date().toISOString(),
+    processes: state.processes,
     comments: state.comments,
-    steps: state.steps,
+    activeProcessId: state.activeProcessId
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url;
-  a.download = `prodazhi-feedback-${(getCurrentUser()||"").replace(/\s+/g,"_")}-${new Date().toISOString().slice(0,10)}.json`;
+  a.href = URL.createObjectURL(blob);
+  a.download = `bp-feedback-${(getCurrentUser()||"").replace(/\s+/g,"_")}-${new Date().toISOString().slice(0,10)}.json`;
   a.click();
-  URL.revokeObjectURL(url);
+  URL.revokeObjectURL(a.href);
   showToast("Файл сохранён");
 }
 function importJSON(e) {
-  const file = e.target.files[0];
-  if (!file) return;
+  const file = e.target.files[0]; if (!file) return;
   const fr = new FileReader();
-  fr.onload = () => {
+  fr.onload = async () => {
     try {
       const data = JSON.parse(fr.result);
-      const merge = data.comments || {};
-      Object.entries(merge).forEach(([k, arr]) => {
-        if (!Array.isArray(arr)) return;
-        if (!state.comments[k]) state.comments[k] = [];
-        arr.forEach(c => {
-          if (!state.comments[k].some(x => x.id === c.id)) state.comments[k].push(c);
-        });
-        state.comments[k].sort((a,b) => a.ts - b.ts);
-      });
-      if (Array.isArray(data.steps) && data.steps.length) state.steps = data.steps;
+      if (Array.isArray(data.processes)) state.processes = data.processes;
+      if (data.comments) state.comments = data.comments;
+      if (data.activeProcessId) state.activeProcessId = data.activeProcessId;
+      ensureDefault();
       saveLocal();
+      await setActiveProcess(state.activeProcessId);
+      renderTabs();
       renderStepList();
       renderAllComments();
       showToast("Импорт выполнен");
@@ -1288,7 +1469,7 @@ function showToast(msg, isErr = false) {
 }
 
 /* =========================================================
-   ИНИЦИАЛИЗАЦИЯ
+   INIT
    ========================================================= */
 function initUserSelect() {
   const sel = document.getElementById("user");
@@ -1297,8 +1478,10 @@ function initUserSelect() {
   sel.addEventListener("change", e => {
     setCurrentUser(e.target.value);
     syncUserBadges();
+    renderTabs();
     renderStepList();
     renderAllComments();
+    updateBpmnBadges();
   });
 }
 
@@ -1310,7 +1493,7 @@ function initBackendUI() {
     if (!v) { showToast("Введите URL Web App", true); return; }
     localStorage.setItem(STORAGE_BACKEND, v);
     showToast("URL сохранён, проверяю подключение…");
-    await syncFromBackend();
+    await syncFromBackend(false, true);
   });
   document.getElementById("btn-clear-backend").addEventListener("click", () => {
     localStorage.removeItem(STORAGE_BACKEND);
@@ -1321,7 +1504,6 @@ function initBackendUI() {
 }
 
 function bindGlobalEvents() {
-  // form submissions
   document.body.addEventListener("submit", e => {
     const form = e.target.closest(".comment-form");
     if (!form) return;
@@ -1333,7 +1515,6 @@ function bindGlobalEvents() {
     ta.value = "";
   });
 
-  // clicks (delegated)
   document.body.addEventListener("click", e => {
     const del = e.target.closest("[data-del]");
     if (del) {
@@ -1346,59 +1527,70 @@ function bindGlobalEvents() {
     if (act) {
       const a = act.getAttribute("data-act");
       const id = act.getAttribute("data-id");
+      const pid = act.getAttribute("data-pid");
       if (a === "edit") openEditStep(id);
       else if (a === "save-edit") saveStepEdit(id);
       else if (a === "cancel-edit") { renderStepList(); renderAllComments(); }
-      else if (a === "delete") deleteStep(id);
-      else if (a === "up") moveStep(id, -1);
-      else if (a === "down") moveStep(id, +1);
-      return;
+      else if (a === "delete") deleteStepFromCard(id);
+      else if (a === "select-process") setActiveProcess(pid);
+      else if (a === "delete-process") deleteProcessAct(pid);
     }
-    // diagram → scroll to step card
-    const node = e.target.closest("g.node-task");
-    if (node) {
-      const s = node.getAttribute("data-step");
-      const card = document.getElementById(`step-${s}`);
-      if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "start" });
-        card.classList.add("highlighted");
-        setTimeout(() => card.classList.remove("highlighted"), 1800);
-      }
-    }
+    const tabAdd = e.target.closest("#tab-add");
+    if (tabAdd) { addNewProcess(); }
   });
 
-  // footer
+  document.getElementById("process-tabs").addEventListener("dblclick", e => {
+    if (!isAdmin()) return;
+    const name = e.target.closest(".tab-name");
+    if (name) renameProcessAct(name.getAttribute("data-pid"));
+  });
+
   document.getElementById("btn-export").addEventListener("click", exportJSON);
   document.getElementById("btn-clear").addEventListener("click", () => {
-    if (confirm("Очистить все локальные данные? Если подключён Google Sheets — оттуда данные не удалятся, они подгрузятся обратно при синхронизации.")) {
-      state.comments = {};
-      state.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS));
+    if (confirm("Очистить локальные данные? Если подключён бэкенд — данные подгрузятся обратно при синхронизации.")) {
+      state = { processes: [], activeProcessId: "", comments: {} };
+      ensureDefault();
       saveLocal();
+      renderTabs();
       renderStepList();
       renderAllComments();
+      const p = activeProcess();
+      if (p && bpmnModeler) bpmnModeler.importXML(p.diagramXml).then(() => bpmnModeler.get("canvas").zoom("fit-viewport"));
       showToast("Локальные данные очищены");
     }
   });
-  document.getElementById("btn-import").addEventListener("click", () =>
-    document.getElementById("import-file").click());
+  document.getElementById("btn-import").addEventListener("click", () => document.getElementById("import-file").click());
   document.getElementById("import-file").addEventListener("change", importJSON);
 
-  // admin
-  document.getElementById("add-step-card").addEventListener("click", addNewStep);
+  document.getElementById("add-step-card").addEventListener("click", addNewStepFromCards);
   document.getElementById("btn-reset-steps").addEventListener("click", resetStepsToDefault);
+
+  document.getElementById("btn-zoom-fit").addEventListener("click", () => bpmnModeler && bpmnModeler.get("canvas").zoom("fit-viewport", "auto"));
+  document.getElementById("btn-zoom-in").addEventListener("click", () => bpmnModeler && bpmnModeler.get("zoomScroll").stepZoom(1));
+  document.getElementById("btn-zoom-out").addEventListener("click", () => bpmnModeler && bpmnModeler.get("zoomScroll").stepZoom(-1));
+  document.getElementById("btn-export-bpmn").addEventListener("click", exportBpmn);
+  document.getElementById("btn-import-bpmn").addEventListener("click", () => document.getElementById("import-bpmn-file").click());
+  document.getElementById("import-bpmn-file").addEventListener("change", importBpmn);
+  document.getElementById("btn-reset-bpmn").addEventListener("click", resetBpmn);
 }
 
 async function init() {
   loadLocal();
+  ensureDefault();
   initUserSelect();
   initBackendUI();
   bindGlobalEvents();
+  syncUserBadges();
+  renderTabs();
   renderStepList();
   renderAllComments();
 
+  await initBpmn();
+  updateBpmnBadges();
+
   if (getBackendUrl()) {
-    await syncFromBackend();
-    setInterval(() => syncFromBackend(true), POLL_INTERVAL);
+    await syncFromBackend(false, true);
+    setInterval(() => syncFromBackend(true, false), POLL_INTERVAL);
   } else {
     setSyncStatus("offline", "офлайн (только локально)");
   }
