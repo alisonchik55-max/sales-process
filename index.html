@@ -818,10 +818,12 @@ async function syncFromBackend(quiet = false, initialLoad = false) {
         }
       }
     }
+    const _snap = captureFormState();
     saveLocal();
     renderTabs();
     renderStepList();
     renderAllComments();
+    restoreFormState(_snap);
     updateBpmnBadges();
     backendOnline = true;
     setSyncStatus("online", "онлайн");
@@ -1031,6 +1033,80 @@ function renderComments(stepKey) {
   }
 }
 function cssEscape(s) { return String(s).replace(/(["\\])/g, "\\$1"); }
+
+/* Снапшот текущих значений форм (черновики комментариев и открытая карточка-редактирование),
+   чтобы автоматические перерисовки (синхронизация с бэкендом, авто-сохранение BPMN)
+   не стирали то, что пользователь набирает. */
+function captureFormState() {
+  const snap = { commentTexts: {}, editing: null, focusStep: null, focusType: null, selectionStart: null, selectionEnd: null };
+  document.querySelectorAll(".comment-form").forEach(form => {
+    const step = form.getAttribute("data-form-for");
+    const ta = form.querySelector("textarea");
+    if (ta && step) snap.commentTexts[step] = ta.value;
+  });
+  const editForm = document.querySelector(".step-edit");
+  if (editForm) {
+    const bodyEl = editForm.closest("[data-body]");
+    if (bodyEl) {
+      const id = bodyEl.getAttribute("data-body");
+      const get = (s) => document.getElementById(`edit-${s}-${id}`)?.value ?? "";
+      snap.editing = { id, title: get("title"), owner: get("owner"), systems: get("systems"), questions: get("questions") };
+    }
+  }
+  const act = document.activeElement;
+  if (act && (act.tagName === "TEXTAREA" || act.tagName === "INPUT")) {
+    const form = act.closest(".comment-form");
+    if (form) {
+      snap.focusStep = form.getAttribute("data-form-for");
+      snap.focusType = "comment";
+      try { snap.selectionStart = act.selectionStart; snap.selectionEnd = act.selectionEnd; } catch {}
+    } else if (act.id && act.id.startsWith("edit-")) {
+      snap.focusType = "edit";
+      snap.focusStep = act.id;
+      try { snap.selectionStart = act.selectionStart; snap.selectionEnd = act.selectionEnd; } catch {}
+    }
+  }
+  return snap;
+}
+
+function restoreFormState(snap) {
+  if (!snap) return;
+  Object.entries(snap.commentTexts || {}).forEach(([step, text]) => {
+    if (!text) return;
+    const form = document.querySelector(`.comment-form[data-form-for="${cssEscape(step)}"]`);
+    if (!form) return;
+    const ta = form.querySelector("textarea");
+    if (ta) ta.value = text;
+  });
+  if (snap.editing) {
+    const e = snap.editing;
+    const bodyEl = document.querySelector(`[data-body="${cssEscape(e.id)}"]`);
+    if (bodyEl) {
+      openEditStep(e.id);
+      const set = (s, v) => { const el = document.getElementById(`edit-${s}-${e.id}`); if (el) el.value = v; };
+      set("title", e.title); set("owner", e.owner); set("systems", e.systems); set("questions", e.questions);
+    }
+  }
+  // Restore focus + caret position
+  if (snap.focusType === "comment" && snap.focusStep) {
+    const form = document.querySelector(`.comment-form[data-form-for="${cssEscape(snap.focusStep)}"]`);
+    const ta = form && form.querySelector("textarea");
+    if (ta) {
+      ta.focus();
+      try {
+        if (snap.selectionStart != null) ta.setSelectionRange(snap.selectionStart, snap.selectionEnd ?? snap.selectionStart);
+      } catch {}
+    }
+  } else if (snap.focusType === "edit" && snap.focusStep) {
+    const el = document.getElementById(snap.focusStep);
+    if (el) {
+      el.focus();
+      try {
+        if (snap.selectionStart != null) el.setSelectionRange(snap.selectionStart, snap.selectionEnd ?? snap.selectionStart);
+      } catch {}
+    }
+  }
+}
 
 function renderAllComments() {
   activeSteps().forEach(s => renderComments(s.id));
@@ -1271,10 +1347,12 @@ function syncStepsFromBpmn() {
   // Apply if changed
   const changed = JSON.stringify(newSteps) !== JSON.stringify(oldSteps);
   if (changed) {
+    const _snap = captureFormState();
     p.steps = newSteps;
     saveLocal();
     renderStepList();
     renderAllComments();
+    restoreFormState(_snap);
   }
 }
 
