@@ -238,6 +238,30 @@
   .add-step-card { border: 2px dashed #fbcfe8; border-radius: var(--radius); padding: 16px; text-align: center; background: #fff; color: #be185d; cursor: pointer; font-weight: 600; transition: background .15s ease; }
   .add-step-card:hover { background: #fdf2f8; }
 
+  /* Общая «несвязанная» карточка процесса */
+  .step-card.general {
+    background: linear-gradient(180deg, #fffbeb 0%, #ffffff 70%);
+    border-color: #fde68a;
+  }
+  .step-card.general .step-num {
+    background: #fef3c7;
+    color: #b45309;
+    font-size: 18px;
+  }
+  .step-card.general .step-title-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #b45309;
+    background: #fef3c7;
+    padding: 3px 10px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .step-card.general .step-questions { background: #fffbeb; border-color: #fde68a; }
+
   footer.bottom { padding: 28px 0 60px; color: var(--ink-3); font-size: 13px; }
   .footer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
   .muted { color: var(--ink-3); font-size: 13px; }
@@ -731,6 +755,10 @@ function ensureDefault() {
     if (!p.diagramXml) p.diagramXml = freshBpmnXml(p.id);
     if (!state.comments[p.id]) state.comments[p.id] = {};
     p.steps.forEach(s => { if (s.owner == null) s.owner = ""; if (!Array.isArray(s.systems)) s.systems = []; if (!Array.isArray(s.questions)) s.questions = []; });
+    // Гарантируем наличие «общей» карточки в конце списка
+    if (!p.steps.find(s => s.id === "__general__")) {
+      p.steps.push(makeDefaultGeneralCard());
+    }
   });
 }
 
@@ -954,49 +982,93 @@ function renameProcessAct(id) {
 /* =========================================================
    STEP CARDS
    ========================================================= */
+const GENERAL_ID = "__general__";
+function isGeneralStep(s) { return s && s.id === GENERAL_ID; }
+
+function makeDefaultGeneralCard() {
+  return {
+    id: GENERAL_ID,
+    title: "Дополнительные предложения и идеи по процессу",
+    owner: "",
+    systems: [],
+    questions: [
+      "Какие важные моменты упустили в схеме процесса?",
+      "Какие проблемы или боли пока не отражены в карточках шагов?",
+      "Что хотелось бы улучшить в процессе в целом?",
+      "Какие KPI и метрики стоит добавить?",
+      "Идеи по автоматизации, интеграции систем или упрощению?"
+    ]
+  };
+}
+
+function renderStepCardHtml(s, position, isGeneral, adminVisible) {
+  const sysHtml = (s.systems || []).map(name => `<span class="${sysClass(name)}">${escapeHtml(name)}</span>`).join(" ");
+  const qHtml = (s.questions || []).map(q => `<li>${escapeHtml(q)}</li>`).join("");
+  const ownerHtml = s.owner
+    ? `<div class="step-owner"><span>Ответственный:</span><strong>${escapeHtml(s.owner)}</strong></div>`
+    : `<div class="step-owner empty"><span>Ответственный:</span><strong>не указан</strong></div>`;
+
+  let adminControls = "";
+  if (adminVisible) {
+    if (isGeneral) {
+      adminControls = `<div class="step-actions"><button class="btn btn-outline btn-small" data-act="edit" data-id="${escapeHtml(s.id)}">Редактировать</button></div>`;
+    } else {
+      adminControls = `<div class="step-actions">
+        <button class="btn btn-outline btn-small" data-act="edit" data-id="${escapeHtml(s.id)}">Редактировать</button>
+        <button class="btn btn-danger btn-small" data-act="delete" data-id="${escapeHtml(s.id)}">Удалить</button>
+      </div>`;
+    }
+  }
+
+  const numContent = isGeneral ? "★" : String(position);
+  const cardClass = `step-card${isGeneral ? " general" : ""}`;
+  const tagHtml = isGeneral ? `<div class="step-title-tag">Общая обратная связь · не связана со схемой</div>` : "";
+  const placeholder = isGeneral
+    ? "Ваши предложения, идеи, что упустили в процессе…"
+    : `Ваш комментарий по шагу №${position}…`;
+
+  return `
+    <article class="${cardClass}" id="step-${escapeHtml(s.id)}" data-step="${escapeHtml(s.id)}">
+      <div class="step-head">
+        <div class="step-num">${numContent}</div>
+        <div style="flex:1;">
+          ${tagHtml}
+          <div class="step-title">${escapeHtml(s.title)}</div>
+          <div class="step-meta">${sysHtml}</div>
+          ${ownerHtml}
+        </div>
+        ${adminControls}
+      </div>
+      <div class="step-body" data-body="${escapeHtml(s.id)}">
+        ${qHtml ? `<div class="step-questions"><strong>${isGeneral ? "Темы для свободных комментариев" : "На что обратить внимание"}:</strong><ul>${qHtml}</ul></div>` : ""}
+        <div class="comments" data-step="${escapeHtml(s.id)}">
+          <div class="comments-head"><span class="count" data-count-for="${escapeHtml(s.id)}">0 комментариев</span></div>
+          <div class="comment-list" data-list-for="${escapeHtml(s.id)}"></div>
+          <form class="comment-form" data-form-for="${escapeHtml(s.id)}">
+            <textarea placeholder="${escapeHtml(placeholder)}" required></textarea>
+            <div class="form-row">
+              <span class="muted">От: <span class="usr-badge" data-mirror-user></span></span>
+              <button type="submit" class="btn btn-primary">Добавить</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
 function renderStepList() {
   const root = document.getElementById("step-list");
   const steps = activeSteps();
   const adminVisible = isAdmin();
-  root.innerHTML = steps.map((s, idx) => {
-    const sysHtml = (s.systems || []).map(name => `<span class="${sysClass(name)}">${escapeHtml(name)}</span>`).join(" ");
-    const qHtml = (s.questions || []).map(q => `<li>${escapeHtml(q)}</li>`).join("");
-    const ownerHtml = s.owner
-      ? `<div class="step-owner"><span>Ответственный:</span><strong>${escapeHtml(s.owner)}</strong></div>`
-      : `<div class="step-owner empty"><span>Ответственный:</span><strong>не указан</strong></div>`;
-    const adminControls = adminVisible ? `
-      <div class="step-actions">
-        <button class="btn btn-outline btn-small" data-act="edit" data-id="${escapeHtml(s.id)}">Редактировать</button>
-        <button class="btn btn-danger btn-small" data-act="delete" data-id="${escapeHtml(s.id)}">Удалить</button>
-      </div>` : "";
-    return `
-      <article class="step-card" id="step-${escapeHtml(s.id)}" data-step="${escapeHtml(s.id)}">
-        <div class="step-head">
-          <div class="step-num">${idx + 1}</div>
-          <div style="flex:1;">
-            <div class="step-title">${escapeHtml(s.title)}</div>
-            <div class="step-meta">${sysHtml}</div>
-            ${ownerHtml}
-          </div>
-          ${adminControls}
-        </div>
-        <div class="step-body" data-body="${escapeHtml(s.id)}">
-          ${qHtml ? `<div class="step-questions"><strong>На что обратить внимание:</strong><ul>${qHtml}</ul></div>` : ""}
-          <div class="comments" data-step="${escapeHtml(s.id)}">
-            <div class="comments-head"><span class="count" data-count-for="${escapeHtml(s.id)}">0 комментариев</span></div>
-            <div class="comment-list" data-list-for="${escapeHtml(s.id)}"></div>
-            <form class="comment-form" data-form-for="${escapeHtml(s.id)}">
-              <textarea placeholder="Ваш комментарий по шагу №${idx + 1}…" required></textarea>
-              <div class="form-row">
-                <span class="muted">От: <span class="usr-badge" data-mirror-user></span></span>
-                <button type="submit" class="btn btn-primary">Добавить</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join("");
+
+  const regularSteps = steps.filter(s => !isGeneralStep(s));
+  const generalStep  = steps.find(isGeneralStep);
+
+  const regularHtml = regularSteps.map((s, idx) => renderStepCardHtml(s, idx + 1, false, adminVisible)).join("");
+  const generalHtml = generalStep ? renderStepCardHtml(generalStep, regularSteps.length + 1, true, adminVisible) : "";
+
+  root.innerHTML = regularHtml + generalHtml;
 
   document.getElementById("admin-panel").style.display = adminVisible ? "block" : "none";
   document.getElementById("add-step-card").style.display = adminVisible ? "block" : "none";
@@ -1202,6 +1274,7 @@ function saveStepEdit(id) {
 }
 
 function deleteStepFromCard(id) {
+  if (id === GENERAL_ID) { showToast("Общую карточку нельзя удалить", true); return; }
   const s = getStep(id); if (!s) return;
   if (!confirm(`Удалить шаг «${s.title}»?\nКомментарии и задача в BPMN тоже будут удалены.`)) return;
   // Remove from BPMN first — its change event will trigger sync (but we delete the card here anyway)
@@ -1221,6 +1294,8 @@ function deleteStepFromCard(id) {
 function resetStepsToDefault() {
   if (!confirm("Сбросить шаги текущего процесса к исходным? Только для процесса «Продажи» имеет смысл — для остальных просто очистит список.")) return;
   const p = activeProcess(); if (!p) return;
+  // Сохраняем общую карточку и её комментарии — её не сбрасываем
+  const generalCard = p.steps.find(isGeneralStep) || makeDefaultGeneralCard();
   if (p.id === "sales") {
     p.steps = JSON.parse(JSON.stringify(DEFAULT_STEPS_SALES));
     p.diagramXml = DEFAULT_BPMN_SALES;
@@ -1228,6 +1303,7 @@ function resetStepsToDefault() {
     p.steps = [];
     p.diagramXml = freshBpmnXml(p.id);
   }
+  p.steps.push(generalCard);
   saveLocal();
   renderStepList();
   renderAllComments();
@@ -1320,29 +1396,31 @@ function syncStepsFromBpmn() {
   const ordered = orderTasksByFlow(tasks, allElements);
 
   const oldSteps = p.steps;
-  const oldById = new Map(oldSteps.map(s => [String(s.id), s]));
+  // Сохраняем «общую» карточку — она не связана с BPMN
+  const generalCard = oldSteps.find(s => isGeneralStep(s));
+  const oldRegular = oldSteps.filter(s => !isGeneralStep(s));
+  const oldById = new Map(oldRegular.map(s => [String(s.id), s]));
   const newIds = new Set();
-  const newSteps = ordered.map(t => {
+  const newRegular = ordered.map(t => {
     const id = t.businessObject.id;
     const name = t.businessObject.name || "Без названия";
     newIds.add(id);
     const ex = oldById.get(id);
     if (ex) {
-      // Update title from BPMN, keep everything else
       return { ...ex, title: name };
     } else {
       return { id, title: name, owner: "", systems: [], questions: ["Какие вопросы обсудить по этому шагу?"] };
     }
   });
 
-  // Detect orphans (in old steps but not in BPMN)
+  // Удаляем комментарии у regular-шагов, которые пропали из BPMN
   const cs = activeComments();
-  oldSteps.forEach(s => {
-    if (!newIds.has(String(s.id))) {
-      // Remove this step's comments
-      delete cs[s.id];
-    }
+  oldRegular.forEach(s => {
+    if (!newIds.has(String(s.id))) delete cs[s.id];
   });
+
+  // Собираем итоговый список: regular из BPMN + общая карточка в конце
+  const newSteps = generalCard ? [...newRegular, generalCard] : [...newRegular, makeDefaultGeneralCard()];
 
   // Apply if changed
   const changed = JSON.stringify(newSteps) !== JSON.stringify(oldSteps);
