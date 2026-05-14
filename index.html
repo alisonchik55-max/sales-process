@@ -348,8 +348,11 @@
       <h3>Режим админа</h3>
       <p style="color:#9d174d; margin-bottom: 10px;">Карточки автоматически следуют за схемой BPMN: добавили задачу в схеме — появилась карточка; удалили — исчезла. Здесь можно дополнить карточку: ответственный, системы, вопросы.</p>
       <div class="row">
+        <button class="btn btn-outline btn-small" id="btn-import-questions">Импортировать вопросы (JSON)</button>
+        <input type="file" id="import-questions-file" accept=".json" hidden />
         <button class="btn btn-outline btn-small" id="btn-reset-steps">Сбросить шаги текущего процесса к исходным</button>
       </div>
+      <p class="muted" style="margin-top: 8px;">Импорт вопросов: загрузите JSON вида <code>{"Activity_xxx": ["вопрос 1", "вопрос 2", …]}</code>. Обновятся только вопросы у карточек с совпадающими ID — всё остальное останется как есть.</p>
     </div>
 
     <div class="step-list" id="step-list"></div>
@@ -1456,6 +1459,45 @@ function importJSON(e) {
 }
 
 /* =========================================================
+   ИМПОРТ ВОПРОСОВ ПО ID ЗАДАЧИ
+   ========================================================= */
+function importQuestionsJSON(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const fr = new FileReader();
+  fr.onload = async () => {
+    try {
+      const data = JSON.parse(fr.result);
+      if (!data || typeof data !== "object") throw new Error("Ожидался объект");
+      const p = activeProcess(); if (!p) return;
+      let matched = 0, missed = [];
+      p.steps.forEach(s => {
+        const arr = data[s.id];
+        if (Array.isArray(arr) && arr.length) {
+          s.questions = arr.map(x => String(x).trim()).filter(Boolean);
+          matched++;
+        }
+      });
+      // Подсчёт ID из JSON, для которых не нашлось карточек
+      Object.keys(data).forEach(k => {
+        if (k.startsWith("_")) return;
+        if (!p.steps.find(s => s.id === k)) missed.push(k);
+      });
+      saveLocal();
+      renderStepList();
+      renderAllComments();
+      pushSaveProcess(p);
+      let msg = `Вопросы обновлены для ${matched} карточек`;
+      if (missed.length) msg += `. Не найдены карточки для: ${missed.slice(0,3).join(", ")}${missed.length > 3 ? "…" : ""}`;
+      showToast(msg);
+    } catch (err) {
+      alert("Не удалось прочитать файл: " + err.message);
+    }
+  };
+  fr.readAsText(file);
+  e.target.value = "";
+}
+
+/* =========================================================
    TOAST
    ========================================================= */
 let toastTimer = null;
@@ -1564,6 +1606,8 @@ function bindGlobalEvents() {
 
   document.getElementById("add-step-card").addEventListener("click", addNewStepFromCards);
   document.getElementById("btn-reset-steps").addEventListener("click", resetStepsToDefault);
+  document.getElementById("btn-import-questions").addEventListener("click", () => document.getElementById("import-questions-file").click());
+  document.getElementById("import-questions-file").addEventListener("change", importQuestionsJSON);
 
   document.getElementById("btn-zoom-fit").addEventListener("click", () => bpmnModeler && bpmnModeler.get("canvas").zoom("fit-viewport", "auto"));
   document.getElementById("btn-zoom-in").addEventListener("click", () => bpmnModeler && bpmnModeler.get("zoomScroll").stepZoom(1));
