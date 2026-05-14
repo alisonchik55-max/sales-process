@@ -807,13 +807,53 @@ async function backendPost(payload) {
 }
 
 let lastBackendDiagramXmlByPid = {};   // {pid: xml} — для определения изменений с бэкенда
+
+/* Для борьбы с race-condition между локальным изменением и опросом бэкенда */
+const pendingDeleteCommentIds = new Map(); // id → ts when marked deleted (grace ~60s)
+const PENDING_DELETE_GRACE_MS = 60000;
+
+function rememberDeletedCommentId(id) {
+  pendingDeleteCommentIds.set(String(id), Date.now());
+  // Очистка устаревших меток
+  const now = Date.now();
+  for (const [k, t] of pendingDeleteCommentIds.entries()) {
+    if (now - t > PENDING_DELETE_GRACE_MS) pendingDeleteCommentIds.delete(k);
+  }
+}
+
+/* Объединяет комментарии с бэкенда с локальными:
+   - берёт бэкенд как базу
+   - выбрасывает из неё всё, что мы недавно удалили (пока бэкенд не подхватил)
+   - добавляет локальные комментарии, которых ещё нет в бэкенде (свежедобавленные, push в полёте) */
+function mergeCommentsWithBackend(local, backend) {
+  const result = {};
+  Object.entries(backend || {}).forEach(([pid, byStep]) => {
+    result[pid] = {};
+    Object.entries(byStep || {}).forEach(([stepKey, arr]) => {
+      result[pid][stepKey] = (Array.isArray(arr) ? arr : []).filter(c => c && !pendingDeleteCommentIds.has(String(c.id)));
+    });
+  });
+  Object.entries(local || {}).forEach(([pid, byStep]) => {
+    if (!result[pid]) result[pid] = {};
+    Object.entries(byStep || {}).forEach(([stepKey, arr]) => {
+      if (!result[pid][stepKey]) result[pid][stepKey] = [];
+      const knownIds = new Set(result[pid][stepKey].map(c => String(c.id)));
+      (Array.isArray(arr) ? arr : []).forEach(c => {
+        if (c && !knownIds.has(String(c.id))) result[pid][stepKey].push(c);
+      });
+    });
+  });
+  return result;
+}
 async function syncFromBackend(quiet = false, initialLoad = false) {
   const url = getBackendUrl();
   if (!url) { setSyncStatus("offline", "офлайн (только локально)"); backendOnline = false; return; }
   try {
     if (!quiet) setSyncStatus("offline", "синхронизация…");
     const data = await backendGet();
-    if (data && data.comments && typeof data.comments === "object") state.comments = data.comments;
+    if (data && data.comments && typeof data.comments === "object") {
+      state.comments = mergeCommentsWithBackend(state.comments, data.comments);
+    }
     if (data && Array.isArray(data.processes) && data.processes.length) {
       // Merge backend processes — but preserve current active process's local diagram if admin is editing
       const localActive = activeProcess();
@@ -1204,6 +1244,7 @@ function deleteComment(stepKey, id) {
   const cs = activeComments();
   if (!cs[stepKey]) return;
   cs[stepKey] = cs[stepKey].filter(c => c.id !== id);
+  rememberDeletedCommentId(id);
   saveLocal();
   renderComments(stepKey);
   updateBpmnBadges();
