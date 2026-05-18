@@ -438,10 +438,17 @@ const TASK_TYPES = new Set([
 ]);
 function isTaskish(type) { return TASK_TYPES.has(type); }
 
+// Бэкенд по умолчанию — подключение к общей таблице происходит автоматически.
+// Если нужно сменить URL — поменяй константу или передай ?backend=… в адресе.
+const DEFAULT_BACKEND_URL = "https://script.google.com/macros/s/AKfycbxR5LCUjd_XbwvtlQUwqUzd8ZB76qp1SIBypf6ZNrm9rp86decJYZXBtNi1llcfrOMw/exec";
+
 function getBackendUrl() {
   const urlParam = new URLSearchParams(location.search).get("backend");
-  if (urlParam) return urlParam;
-  return localStorage.getItem(STORAGE_BACKEND) || "";
+  if (urlParam) {
+    try { localStorage.setItem(STORAGE_BACKEND, urlParam); } catch {}
+    return urlParam;
+  }
+  return localStorage.getItem(STORAGE_BACKEND) || DEFAULT_BACKEND_URL;
 }
 
 /* =========================================================
@@ -873,7 +880,11 @@ async function syncFromBackend(quiet = false, initialLoad = false) {
         lastBackendDiagramXmlByPid[ap.id] = backendXml;
         if (initialLoad || !isAdmin()) {
           if (bpmnModeler) {
-            try { await bpmnModeler.importXML(backendXml); bpmnModeler.get("canvas").zoom("fit-viewport", "auto"); } catch (e) { console.error(e); }
+            try {
+              await bpmnModeler.importXML(backendXml);
+              bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
+              if (!initialLoad) showToast("Схема обновлена администратором");
+            } catch (e) { console.error(e); }
           }
         } else if (isAdmin()) {
           // Admin's own edits won't trigger re-import since they push the same xml
@@ -1726,7 +1737,7 @@ function initUserSelect() {
 
 function initBackendUI() {
   const inp = document.getElementById("backend-url");
-  inp.value = localStorage.getItem(STORAGE_BACKEND) || "";
+  inp.value = localStorage.getItem(STORAGE_BACKEND) || DEFAULT_BACKEND_URL;
   document.getElementById("btn-save-backend").addEventListener("click", async () => {
     const v = (inp.value || "").trim();
     if (!v) { showToast("Введите URL Web App", true); return; }
