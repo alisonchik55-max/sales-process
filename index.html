@@ -8,7 +8,12 @@
 <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css">
 <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css">
 <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn.css">
-<script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-modeler.development.js"></script>
+<!-- Редактор BPMN — для админа -->
+<script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-modeler.production.min.js"></script>
+<script>window.BpmnModeler = window.BpmnJS;</script>
+<!-- Просмотрщик BPMN (только pan/zoom, без редактирования) — для остальных -->
+<script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-navigated-viewer.production.min.js"></script>
+<script>window.BpmnViewer = window.BpmnJS;</script>
 
 <style>
   :root {
@@ -336,7 +341,7 @@
 
     <div style="margin-top: 22px;">
       <p class="diagram-hint" id="diagram-hint-default" style="display:none;">
-        Кликните по любому блоку — откроется его карточка. Красная цифра — количество комментариев.
+        Режим просмотра: схему можно листать и масштабировать, но не редактировать. Кликните по блоку — откроется его карточка. Красная цифра — количество комментариев.
       </p>
       <p class="diagram-hint" id="diagram-hint-admin" style="display:none;">
         Режим админа: используйте палитру слева для добавления элементов BPMN. Добавляете задачу в схеме — карточка появляется автоматически. Удаляете — карточка исчезает. Двойной клик по задаче — изменить название.
@@ -1120,6 +1125,7 @@ function renderStepList() {
   document.getElementById("admin-panel").style.display = adminVisible ? "block" : "none";
   document.getElementById("add-step-card").style.display = adminVisible ? "block" : "none";
   document.getElementById("btn-reset-bpmn").style.display = adminVisible ? "inline-block" : "none";
+  document.getElementById("btn-import-bpmn").style.display = adminVisible ? "inline-block" : "none";
   document.getElementById("diagram-hint-default").style.display = adminVisible ? "none" : "block";
   document.getElementById("diagram-hint-admin").style.display = adminVisible ? "block" : "none";
 
@@ -1366,13 +1372,33 @@ function resetStepsToDefault() {
 let bpmnModeler = null;
 let bpmnSaveTimer = null;
 let bpmnInitialized = false;
+let bpmnIsModeler = false;   // true — открыт редактор (админ), false — просмотрщик
+
+/* Выбор движка BPMN: админу — полноценный редактор, остальным — только просмотр */
+function getBpmnClass() {
+  if (isAdmin() && window.BpmnModeler) { bpmnIsModeler = true;  return window.BpmnModeler; }
+  if (window.BpmnViewer)               { bpmnIsModeler = false; return window.BpmnViewer; }
+  if (window.BpmnModeler)              { bpmnIsModeler = true;  return window.BpmnModeler; }
+  bpmnIsModeler = false;
+  return null;
+}
 
 async function initBpmn() {
-  if (typeof BpmnJS === "undefined") {
-    document.getElementById("bpmn-status").textContent = "Не удалось загрузить редактор BPMN (нужен интернет для CDN unpkg.com)";
+  const BpmnClass = getBpmnClass();
+  if (!BpmnClass) {
+    document.getElementById("bpmn-status").textContent = "Не удалось загрузить BPMN (нужен интернет для CDN unpkg.com)";
     return;
   }
-  bpmnModeler = new BpmnJS({ container: "#bpmn-canvas", keyboard: { bindTo: document } });
+  // Уничтожаем прошлый экземпляр (например, при смене пользователя/роли)
+  if (bpmnModeler) {
+    try { bpmnModeler.destroy(); } catch (e) {}
+    bpmnModeler = null;
+    bpmnInitialized = false;
+  }
+  const opts = { container: "#bpmn-canvas" };
+  if (bpmnIsModeler) opts.keyboard = { bindTo: document };
+  bpmnModeler = new BpmnClass(opts);
+
   const p = activeProcess();
   const xml = (p && p.diagramXml) || DEFAULT_BPMN_SALES;
   try {
@@ -1386,11 +1412,14 @@ async function initBpmn() {
   }
 
   bpmnModeler.on("element.click", onBpmnClick);
-  bpmnModeler.on("commandStack.changed", () => {
-    if (!isAdmin()) return;
-    clearTimeout(bpmnSaveTimer);
-    bpmnSaveTimer = setTimeout(() => saveDiagramNow(false), 600);
-  });
+  // Слежение за изменениями — только в режиме редактора (у просмотрщика нет commandStack)
+  if (bpmnIsModeler) {
+    bpmnModeler.on("commandStack.changed", () => {
+      if (!isAdmin()) return;
+      clearTimeout(bpmnSaveTimer);
+      bpmnSaveTimer = setTimeout(() => saveDiagramNow(false), 600);
+    });
+  }
 
   updateBpmnBadges();
 }
@@ -1414,6 +1443,7 @@ function onBpmnClick(event) {
 
 async function saveDiagramNow(silent) {
   if (!bpmnModeler) return;
+  if (!isAdmin()) return;   // схему сохраняет только админ
   try {
     const { xml } = await bpmnModeler.saveXML({ format: true });
     const p = activeProcess();
@@ -1598,6 +1628,7 @@ async function exportBpmn() {
   URL.revokeObjectURL(a.href);
 }
 function importBpmn(e) {
+  if (!isAdmin()) { showToast("Импорт схемы доступен только администратору", true); return; }
   const file = e.target.files[0]; if (!file) return;
   const fr = new FileReader();
   fr.onload = async () => {
@@ -1721,12 +1752,19 @@ function initUserSelect() {
   const sel = document.getElementById("user");
   sel.innerHTML = USERS.map(u => `<option value="${escapeHtml(u.name)}">${escapeHtml(u.name)}</option>`).join("");
   sel.value = getCurrentUser();
-  sel.addEventListener("change", e => {
+  sel.addEventListener("change", async e => {
+    const wasAdmin = isAdmin();
+    // Сбросить отложенное сохранение схемы (роль ещё прежняя)
+    if (bpmnSaveTimer) { clearTimeout(bpmnSaveTimer); bpmnSaveTimer = null; await saveDiagramNow(true); }
     setCurrentUser(e.target.value);
     syncUserBadges();
     renderTabs();
     renderStepList();
     renderAllComments();
+    // Если поменялась роль (админ ⇄ обычный) — пересоздать BPMN в нужном режиме
+    if (wasAdmin !== isAdmin()) {
+      await initBpmn();
+    }
     updateBpmnBadges();
   });
 }
