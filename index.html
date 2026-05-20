@@ -1425,6 +1425,9 @@ async function initBpmn() {
 }
 
 function onBpmnClick(event) {
+  // Для админа клик по блоку не уводит к карточке — это мешало бы редактированию.
+  // Админ: одиночный клик — выделить элемент, двойной клик — изменить название.
+  if (isAdmin()) return;
   const el = event.element;
   if (!el || !el.businessObject) return;
   const t = el.businessObject.$type;
