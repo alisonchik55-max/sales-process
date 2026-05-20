@@ -805,7 +805,12 @@ async function backendGet() {
   const url = getBackendUrl(); if (!url) return null;
   const res = await fetch(url, { method: "GET" });
   if (!res.ok) throw new Error("HTTP " + res.status);
-  return res.json();
+  const data = await res.json();
+  // Добавляем временную метку, если её нет
+  if (data && !data._timestamp) {
+    data._timestamp = Date.now();
+  }
+  return data;
 }
 async function backendPost(payload) {
   const url = getBackendUrl(); if (!url) return null;
@@ -815,6 +820,8 @@ async function backendPost(payload) {
 }
 
 let lastBackendDiagramXmlByPid = {};   // {pid: xml} — для определения изменений с бэкенда
+  let lastBackendUpdateTimestamp = 0;        // время последнего успешного получения с бэкенда
+let pendingLocalChanges = false;            // есть ли неотправленные изменения
 
 /* Для борьбы с race-condition между локальным изменением и опросом бэкенда */
 const pendingDeleteCommentIds = new Map(); // id → ts when marked deleted (grace ~60s)
@@ -853,19 +860,34 @@ function mergeCommentsWithBackend(local, backend) {
   });
   return result;
 }
+
 async function syncFromBackend(quiet = false, initialLoad = false) {
   const url = getBackendUrl();
   if (!url) { setSyncStatus("offline", "офлайн (только локально)"); backendOnline = false; return; }
   try {
     if (!quiet) setSyncStatus("offline", "синхронизация…");
     const data = await backendGet();
+    
+    // Добавляем версионирование: если бэкенд присылает timestamp, используем его
+    const backendTimestamp = data._timestamp || (data.updatedAt ? new Date(data.updatedAt).getTime() : 0);
+    
+    // Если это не первая загрузка и данные с бэкенда старее, чем наши последние локальные изменения — пропускаем
+    if (!initialLoad && backendTimestamp > 0 && backendTimestamp < lastBackendUpdateTimestamp) {
+      if (!quiet) setSyncStatus("online", "онлайн (пропущена старая версия)");
+      return;
+    }
+    
     if (data && data.comments && typeof data.comments === "object") {
       state.comments = mergeCommentsWithBackend(state.comments, data.comments);
     }
+    
     if (data && Array.isArray(data.processes) && data.processes.length) {
-      // Merge backend processes — but preserve current active process's local diagram if admin is editing
       const localActive = activeProcess();
       const localActiveXml = localActive ? localActive.diagramXml : "";
+      
+      // Проверяем, не редактирует ли админ схему прямо сейчас
+      const isCurrentlyEditing = bpmnSaveTimer !== null;
+      
       state.processes = data.processes.map(p => ({
         id: p.id,
         name: p.name,
@@ -873,31 +895,34 @@ async function syncFromBackend(quiet = false, initialLoad = false) {
         diagramXml: p.diagramXml || ""
       }));
       ensureDefault();
-      // For the active process: if backend xml has changed since last seen, re-import
+      
       const ap = activeProcess();
       const lastSeen = lastBackendDiagramXmlByPid[ap.id] || "";
       const backendXml = ap.diagramXml || "";
-      if (backendXml && backendXml !== lastSeen) {
+      
+      // Условия для обновления схемы:
+      // 1. Начальная загрузка — всегда
+      // 2. Не администратор — применяем любые изменения
+      // 3. Админ, но нет активного редактирования И бэкенд поменялся (кто-то другой)
+      const shouldUpdateBpmn = (
+        initialLoad || 
+        !isAdmin() || 
+        (!isCurrentlyEditing && backendXml && backendXml !== lastSeen && backendXml !== localActiveXml)
+      );
+      
+      if (shouldUpdateBpmn && backendXml && backendXml !== lastSeen) {
         lastBackendDiagramXmlByPid[ap.id] = backendXml;
-        if (initialLoad || !isAdmin()) {
-          if (bpmnModeler) {
-            try {
-              await bpmnModeler.importXML(backendXml);
-              bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
-              if (!initialLoad) showToast("Схема обновлена администратором");
-            } catch (e) { console.error(e); }
-          }
-        } else if (isAdmin()) {
-          // Admin's own edits won't trigger re-import since they push the same xml
-          if (backendXml !== localActiveXml) {
-            // backend changed by someone else (rare, only admin can edit) — re-import
-            if (bpmnModeler) {
-              try { await bpmnModeler.importXML(backendXml); bpmnModeler.get("canvas").zoom("fit-viewport", "auto"); } catch (e) {}
-            }
-          }
+        if (bpmnModeler) {
+          try {
+            await bpmnModeler.importXML(backendXml);
+            bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
+            if (!initialLoad && !quiet) showToast("Схема обновлена из бэкенда");
+          } catch (e) { console.error(e); }
         }
       }
     }
+    
+    lastBackendUpdateTimestamp = Date.now();
     const _snap = captureFormState();
     saveLocal();
     renderTabs();
@@ -907,6 +932,7 @@ async function syncFromBackend(quiet = false, initialLoad = false) {
     updateBpmnBadges();
     backendOnline = true;
     setSyncStatus("online", "онлайн");
+    pendingLocalChanges = false;
   } catch (err) {
     backendOnline = false;
     setSyncStatus("error", "ошибка подключения");
@@ -925,8 +951,21 @@ async function pushDeleteComment(id) {
 async function pushSaveProcess(p) {
   if (!getBackendUrl()) return;
   if (!p) return;
-  try { await backendPost({ action: "saveProcess", processId: p.id, name: p.name, steps: p.steps, diagramXml: p.diagramXml }); }
-  catch (err) { showToast("Sheets: " + err.message, true); }
+  pendingLocalChanges = true;
+  try {
+    await backendPost({ 
+      action: "saveProcess", 
+      processId: p.id, 
+      name: p.name, 
+      steps: p.steps, 
+      diagramXml: p.diagramXml,
+      _timestamp: Date.now()
+    });
+    pendingLocalChanges = false;
+  } catch (err) { 
+    showToast("Sheets: " + err.message, true);
+    pendingLocalChanges = false;
+  }
 }
 async function pushDeleteProcess(processId) {
   if (!getBackendUrl()) return;
