@@ -882,44 +882,35 @@ async function syncFromBackend(quiet = false, initialLoad = false) {
     }
     
     if (data && Array.isArray(data.processes) && data.processes.length) {
-      const localActive = activeProcess();
-      const localActiveXml = localActive ? localActive.diagramXml : "";
-      
-      // Проверяем, не редактирует ли админ схему прямо сейчас
-      const isCurrentlyEditing = bpmnSaveTimer !== null;
-      
-      state.processes = data.processes.map(p => ({
-        id: p.id,
-        name: p.name,
-        steps: Array.isArray(p.steps) ? p.steps : [],
-        diagramXml: p.diagramXml || ""
-      }));
-      ensureDefault();
-      
-      const ap = activeProcess();
-      const lastSeen = lastBackendDiagramXmlByPid[ap.id] || "";
-      const backendXml = ap.diagramXml || "";
-      
-      // Условия для обновления схемы:
-      // 1. Начальная загрузка — всегда
-      // 2. Не администратор — применяем любые изменения
-      // 3. Админ, но нет активного редактирования И бэкенд поменялся (кто-то другой)
-      const shouldUpdateBpmn = (
-        initialLoad || 
-        !isAdmin() || 
-        (!isCurrentlyEditing && backendXml && backendXml !== lastSeen && backendXml !== localActiveXml)
-      );
-      
-      if (shouldUpdateBpmn && backendXml && backendXml !== lastSeen) {
-        lastBackendDiagramXmlByPid[ap.id] = backendXml;
-        if (bpmnModeler) {
-          try {
-            await bpmnModeler.importXML(backendXml);
-            bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
-            if (!initialLoad && !quiet) showToast("Схема обновлена из бэкенда");
-          } catch (e) { console.error(e); }
+      // Процессы (карточки + схему) редактирует ТОЛЬКО админ. Поэтому:
+      //  • не-админ — всегда получает актуальные процессы с бэкенда;
+      //  • админ — забирает данные с бэкенда ТОЛЬКО при первой загрузке страницы.
+      //    После этого его локальное состояние первично и не перезатирается —
+      //    иначе несохранённые/неотправленные правки карточек терялись бы при опросе.
+      if (initialLoad || !isAdmin()) {
+        state.processes = data.processes.map(p => ({
+          id: p.id,
+          name: p.name,
+          steps: Array.isArray(p.steps) ? p.steps : [],
+          diagramXml: p.diagramXml || ""
+        }));
+        ensureDefault();
+
+        const ap = activeProcess();
+        const lastSeen = lastBackendDiagramXmlByPid[ap.id] || "";
+        const backendXml = ap.diagramXml || "";
+        if (backendXml && backendXml !== lastSeen) {
+          lastBackendDiagramXmlByPid[ap.id] = backendXml;
+          if (bpmnModeler) {
+            try {
+              await bpmnModeler.importXML(backendXml);
+              bpmnModeler.get("canvas").zoom("fit-viewport", "auto");
+              if (!initialLoad && !quiet) showToast("Схема обновлена");
+            } catch (e) { console.error(e); }
+          }
         }
       }
+      // Для админа после первой загрузки: state.processes НЕ трогаем.
     }
     
     lastBackendUpdateTimestamp = Date.now();
@@ -948,22 +939,47 @@ async function pushDeleteComment(id) {
   if (!getBackendUrl()) return;
   try { await backendPost({ action: "deleteComment", id }); } catch (err) { showToast("Sheets: " + err.message, true); }
 }
-async function pushSaveProcess(p) {
-  if (!getBackendUrl()) return;
-  if (!p) return;
+/* Отправка процесса на бэкенд с дебаунсом: частые правки карточек/схемы
+   схлопываются в одну отправку с финальным состоянием. Отправки идут строго
+   последовательно (await) — поэтому на бэкенд данные приходят по порядку,
+   ничего не «перезатирается» более старой версией. */
+let _pushProcessTimer = null;
+const _pushProcessQueue = new Map();   // processId → ссылка на объект процесса
+let _pushProcessFlushing = false;
+
+function pushSaveProcess(p) {
+  if (!getBackendUrl() || !p) return;
+  _pushProcessQueue.set(p.id, p);
   pendingLocalChanges = true;
+  clearTimeout(_pushProcessTimer);
+  _pushProcessTimer = setTimeout(flushProcessPushes, 500);
+}
+
+async function flushProcessPushes() {
+  if (_pushProcessFlushing) {
+    clearTimeout(_pushProcessTimer);
+    _pushProcessTimer = setTimeout(flushProcessPushes, 300);
+    return;
+  }
+  _pushProcessFlushing = true;
   try {
-    await backendPost({ 
-      action: "saveProcess", 
-      processId: p.id, 
-      name: p.name, 
-      steps: p.steps, 
-      diagramXml: p.diagramXml,
-      _timestamp: Date.now()
-    });
-    pendingLocalChanges = false;
-  } catch (err) { 
-    showToast("Sheets: " + err.message, true);
+    while (_pushProcessQueue.size) {
+      const entry = _pushProcessQueue.entries().next().value;
+      const id = entry[0], p = entry[1];
+      _pushProcessQueue.delete(id);
+      try {
+        await backendPost({
+          action: "saveProcess",
+          processId: p.id,
+          name: p.name,
+          steps: p.steps,          // ссылка — на момент отправки тут уже финальное состояние
+          diagramXml: p.diagramXml,
+          _timestamp: Date.now()
+        });
+      } catch (err) { showToast("Sheets: " + err.message, true); }
+    }
+  } finally {
+    _pushProcessFlushing = false;
     pendingLocalChanges = false;
   }
 }
@@ -1051,6 +1067,7 @@ async function deleteProcessAct(id) {
   if (!confirm(`Удалить процесс «${p.name}»?\nВсе его карточки и комментарии будут удалены.`)) return;
   state.processes = state.processes.filter(x => x.id !== id);
   delete state.comments[id];
+  _pushProcessQueue.delete(id);   // отменяем отложенную отправку удаляемого процесса
   if (state.activeProcessId === id) state.activeProcessId = state.processes[0].id;
   saveLocal();
   await pushDeleteProcess(id);
@@ -1435,7 +1452,14 @@ async function initBpmn() {
     bpmnInitialized = false;
   }
   const opts = { container: "#bpmn-canvas" };
-  if (bpmnIsModeler) opts.keyboard = { bindTo: document };
+  if (bpmnIsModeler) {
+    opts.keyboard = { bindTo: document };
+  } else {
+    // Режим просмотра: отключаем зум/прокрутку колесом мыши,
+    // чтобы прокрутка страницы не «застревала» на схеме.
+    // Масштабировать можно кнопками +/− в панели над схемой.
+    opts.zoomScroll = { enabled: false };
+  }
   bpmnModeler = new BpmnClass(opts);
 
   const p = activeProcess();
@@ -1518,37 +1542,57 @@ function syncStepsFromBpmn() {
   const elementRegistry = bpmnModeler.get("elementRegistry");
   const allElements = elementRegistry.getAll();
   const tasks = allElements.filter(el => el.businessObject && isTaskish(el.businessObject.$type));
-  // Topological order from start events
-  const ordered = orderTasksByFlow(tasks, allElements);
+
+  // id → название задачи в текущей схеме
+  const bpmnNameById = new Map();
+  tasks.forEach(t => bpmnNameById.set(String(t.businessObject.id), t.businessObject.name || "Без названия"));
 
   const oldSteps = p.steps;
-  // Сохраняем «общую» карточку — она не связана с BPMN
+  // «Общая» карточка — не связана с BPMN, остаётся в конце
   const generalCard = oldSteps.find(s => isGeneralStep(s));
   const oldRegular = oldSteps.filter(s => !isGeneralStep(s));
-  const oldById = new Map(oldRegular.map(s => [String(s.id), s]));
-  const newIds = new Set();
-  const newRegular = ordered.map(t => {
-    const id = t.businessObject.id;
-    const name = t.businessObject.name || "Без названия";
-    newIds.add(id);
-    const ex = oldById.get(id);
-    if (ex) {
-      return { ...ex, title: name };
-    } else {
-      return { id, title: name, owner: "", systems: [], questions: ["Какие вопросы обсудить по этому шагу?"] };
-    }
-  });
 
-  // Удаляем комментарии у regular-шагов, которые пропали из BPMN
+  let keptRegular;
+  if (oldRegular.length === 0) {
+    // Первичное заполнение (карточек ещё нет) — раскладываем по порядку потока BPMN
+    const ordered = orderTasksByFlow(tasks, allElements);
+    keptRegular = ordered.map(t => ({
+      id: t.businessObject.id,
+      title: t.businessObject.name || "Без названия",
+      owner: "", systems: [], questions: ["Какие вопросы обсудить по этому шагу?"]
+    }));
+  } else {
+    // ВАЖНО: порядок уже существующих карточек НЕ МЕНЯЕМ.
+    // Только: обновляем названия, убираем удалённые из схемы задачи,
+    // а новые задачи добавляем В КОНЕЦ списка. Это исключает «прыжки» карточек.
+    keptRegular = [];
+    oldRegular.forEach(s => {
+      if (bpmnNameById.has(String(s.id))) {
+        keptRegular.push({ ...s, title: bpmnNameById.get(String(s.id)) });
+      }
+    });
+    const keptIds = new Set(keptRegular.map(s => String(s.id)));
+    tasks.forEach(t => {
+      const id = String(t.businessObject.id);
+      if (!keptIds.has(id)) {
+        keptRegular.push({
+          id: t.businessObject.id,
+          title: t.businessObject.name || "Без названия",
+          owner: "", systems: [], questions: ["Какие вопросы обсудить по этому шагу?"]
+        });
+        keptIds.add(id);
+      }
+    });
+  }
+
+  // Удаляем комментарии у карточек, чьи задачи пропали из схемы
   const cs = activeComments();
   oldRegular.forEach(s => {
-    if (!newIds.has(String(s.id))) delete cs[s.id];
+    if (!bpmnNameById.has(String(s.id))) delete cs[s.id];
   });
 
-  // Собираем итоговый список: regular из BPMN + общая карточка в конце
-  const newSteps = generalCard ? [...newRegular, generalCard] : [...newRegular, makeDefaultGeneralCard()];
+  const newSteps = generalCard ? [...keptRegular, generalCard] : [...keptRegular, makeDefaultGeneralCard()];
 
-  // Apply if changed
   const changed = JSON.stringify(newSteps) !== JSON.stringify(oldSteps);
   if (changed) {
     const _snap = captureFormState();
