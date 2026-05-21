@@ -822,6 +822,7 @@ async function backendPost(payload) {
 let lastBackendDiagramXmlByPid = {};   // {pid: xml} — для определения изменений с бэкенда
   let lastBackendUpdateTimestamp = 0;        // время последнего успешного получения с бэкенда
 let pendingLocalChanges = false;            // есть ли неотправленные изменения
+let backendNeedsSeed = false;               // на бэкенде нет схемы — нужно записать локальную
 
 /* Для борьбы с race-condition между локальным изменением и опросом бэкенда */
 const pendingDeleteCommentIds = new Map(); // id → ts when marked deleted (grace ~60s)
@@ -888,12 +889,24 @@ async function syncFromBackend(quiet = false, initialLoad = false) {
       //    После этого его локальное состояние первично и не перезатирается —
       //    иначе несохранённые/неотправленные правки карточек терялись бы при опросе.
       if (initialLoad || !isAdmin()) {
-        state.processes = data.processes.map(p => ({
-          id: p.id,
-          name: p.name,
-          steps: Array.isArray(p.steps) ? p.steps : [],
-          diagramXml: p.diagramXml || ""
-        }));
+        const localById = new Map(state.processes.map(x => [x.id, x]));
+        state.processes = data.processes.map(p => {
+          const local = localById.get(p.id);
+          let xml = p.diagramXml || "";
+          // Если на бэкенде схемы нет (например, бэкенд только что обновлён и
+          // лист Diagrams ещё пуст) — НЕ теряем локальную схему, оставляем её
+          // и помечаем, что её нужно записать на бэкенд.
+          if (!xml && local && local.diagramXml) {
+            xml = local.diagramXml;
+            backendNeedsSeed = true;
+          }
+          return {
+            id: p.id,
+            name: p.name,
+            steps: Array.isArray(p.steps) ? p.steps : [],
+            diagramXml: xml
+          };
+        });
         ensureDefault();
 
         const ap = activeProcess();
@@ -968,7 +981,7 @@ async function flushProcessPushes() {
       const id = entry[0], p = entry[1];
       _pushProcessQueue.delete(id);
       try {
-        await backendPost({
+        const resp = await backendPost({
           action: "saveProcess",
           processId: p.id,
           name: p.name,
@@ -976,6 +989,12 @@ async function flushProcessPushes() {
           diagramXml: p.diagramXml,
           _timestamp: Date.now()
         });
+        if (resp && resp.ok === false) {
+          showToast("Сервер не принял сохранение: " + (resp.error || "ошибка бэкенда"), true);
+        } else {
+          document.getElementById("bpmn-status").textContent =
+            "сохранено на сервере · " + new Date().toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+        }
       } catch (err) { showToast("Sheets: " + err.message, true); }
     }
   } finally {
@@ -1968,6 +1987,13 @@ async function init() {
 
   if (getBackendUrl()) {
     await syncFromBackend(false, true);
+    // Если на бэкенде ещё нет схем (новый/обновлённый бэкенд) — записываем
+    // текущие схемы туда, чтобы их увидели остальные пользователи.
+    if (isAdmin() && backendNeedsSeed) {
+      state.processes.forEach(p => pushSaveProcess(p));
+      backendNeedsSeed = false;
+      showToast("Схемы записываются на сервер…");
+    }
     setInterval(() => syncFromBackend(true, false), POLL_INTERVAL);
   } else {
     setSyncStatus("offline", "офлайн (только локально)");
